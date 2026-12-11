@@ -1,0 +1,48 @@
+import { Subscription, type ISubscription } from './subscription.model';
+import { toWebsiteSeo } from '../Website/website.seo';
+
+export function slugify(value: string) {
+  const slug = value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'subscription';
+}
+
+export async function uniqueSlug(base: string, excludeId?: string) {
+  const root = slugify(base);
+  let slug = root;
+  let n = 2;
+  for (;;) {
+    const existing = await Subscription.findOne({
+      slug,
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    }).select('_id');
+    if (!existing) return slug;
+    slug = `${root}-${n++}`;
+  }
+}
+
+export async function nextSubscriptionId() {
+  const last = await Subscription.findOne().sort({ id: -1 }).select('id').lean();
+  return (last?.id || 0) + 1;
+}
+
+export function toWebsiteSubscription(item: ISubscription) {
+  const monthlyPrice = item.monthlyPrice || 0;
+  const yearlyPrice = item.yearlyPrice || 0;
+  return {
+    id: item.id,
+    name: item.name,
+    slug: item.slug,
+    monthlyPrice,
+    yearlyPrice,
+    included: monthlyPrice <= 0 && yearlyPrice <= 0,
+    popular: Boolean(item.popular),
+    featuresHeading: item.featuresHeading || '',
+    features: (item.features || []).map((row) => String(row || '').trim()).filter(Boolean),
+    status: Boolean(item.status),
+    seo: toWebsiteSeo(item.seo),
+  };
+}

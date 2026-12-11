@@ -1,0 +1,142 @@
+.short-links-page .sl-url-cell,
+.short-links-page .sl-qr-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.short-links-page .sl-title-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.short-links-page .sl-dest {
+  word-break: break-all;
+}
+
+.short-links-page .sl-file-dest {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.short-links-page .sl-drop {
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px dashed var(--adm-line);
+  border-radius: var(--adm-radius);
+  background: var(--adm-surface-2);
+  box-shadow: none;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.short-links-page .sl-drop:hover {
+  border-color: var(--adm-accent);
+  background: color-mix(in srgb, var(--adm-accent-soft) 70%, var(--adm-surface-2));
+}
+
+.short-links-page .sl-drop.is-over {
+  border-color: var(--adm-accent);
+  border-style: dashed;
+  background: var(--adm-accent-soft);
+  box-shadow: 0 0 0 3px var(--adm-accent-soft);
+}
+
+.short-links-page .sl-drop.is-disabled {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.short-links-page .sl-drop-input {
+  display: none;
+}
+
+.short-links-page .sl-drop-btn {
+  width: 100%;
+  min-height: 8.5rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  text-align: center;
+  padding: 1.4rem 1.25rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.short-links-page .sl-drop-btn:disabled {
+  cursor: not-allowed;
+}
+
+.short-links-page .sl-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  color: var(--adm-accent);
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+}
+
+.short-links-page .sl-drop.is-over .sl-drop-icon {
+  border-color: var(--adm-accent);
+  transform: translateY(-2px);
+}
+
+.short-links-page .sl-drop-copy {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  max-width: 28rem;
+}
+
+.short-links-page .sl-drop-copy strong {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.short-links-page .sl-drop-browse {
+  color: var(--adm-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.short-links-page .sl-drop-copy .muted {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.short-links-page .sl-file-meta {
+  margin: 0;
+}
+
+.short-links-page .sl-qr-placeholder {
+  display: inline-grid;
+  place-items: center;
+  background: var(--adm-surface-2);
+  border-radius: 6px;
+}
+
+.short-links-page .sl-created {
+  align-items: center;
+  text-align: center;
+}
+
+.short-links-page .sl-created-qr img {
+  border-radius: 8px;
+  background: #fff;
+}
+
+.short-links-page .sl-created-url {
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}

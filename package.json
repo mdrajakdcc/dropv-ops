@@ -1,0 +1,29 @@
+{
+  "name": "dropv-ops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "dropV Ops — Booking to Installation operations platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @dropv-ops/api",
+    "dev:call": "npm run dev:call -w @dropv-ops/api",
+    "dev:web": "npm run dev -w @dropv-ops/web",
+    "dev:desktop": "npm run start -w @dropv-ops/desktop",
+    "build": "npm run build -w @dropv-ops/shared && npm run build -w @dropv-ops/api && npm run build -w @dropv-ops/web",
+    "build:desktop": "npm run build -w @dropv-ops/desktop",
+    "build:desktop:win": "npm run build:win -w @dropv-ops/desktop",
+    "build:desktop:mac": "npm run build:mac -w @dropv-ops/desktop",
+    "build:installer": "npm run build:win -w @dropv-ops/desktop",
+    "build:installer:win": "npm run build:win -w @dropv-ops/desktop",
+    "build:installer:mac": "npm run build:mac -w @dropv-ops/desktop",
+    "seed": "npm run seed -w @dropv-ops/api",
+    "grant:short-link-perms": "npm run grant:short-link-perms -w @dropv-ops/api",
+    "typecheck": "npm run typecheck -w @dropv-ops/shared -w @dropv-ops/api -w @dropv-ops/web --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

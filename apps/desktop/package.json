@@ -1,0 +1,89 @@
+{
+  "name": "@dropv-ops/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "author": "dropV",
+  "description": "TeemBOOK desktop for Windows and macOS",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win nsis",
+    "build:mac": "electron-builder --mac dmg zip"
+  },
+  "devDependencies": {
+    "electron": "35.7.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.dropv.teembook",
+    "productName": "TeemBOOK",
+    "electronVersion": "35.7.5",
+    "electronDist": "../../node_modules/electron/dist",
+    "copyright": "Copyright © dropV",
+    "directories": {
+      "output": "../../installer"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "artifactName": "TeemBOOK-Setup-${version}-${os}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": true,
+      "signExecutable": false
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.social-networking",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "TeemBOOK uses the microphone for audio calls.",
+        "NSCameraUsageDescription": "TeemBOOK uses the camera for video calls."
+      }
+    },
+    "dmg": {
+      "title": "TeemBOOK",
+      "artifactName": "TeemBOOK-${version}-mac.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "TeemBOOK",
+      "uninstallDisplayName": "TeemBOOK",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "en_US"
+      ]
+    },
+    "protocols": [
+      {
+        "name": "TeemBOOK",
+        "schemes": [
+          "dropv-chat",
+          "teembook"
+        ]
+      }
+    ]
+  }
+}

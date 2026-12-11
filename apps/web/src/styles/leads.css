@@ -1,0 +1,205 @@
+/* Leads — Stripe/Linear-inspired board + list (uses .admin-page tokens) */
+
+.leads-page {
+  min-width: 0;
+}
+
+.leads-filters {
+  padding-bottom: 0.85rem;
+}
+.leads-filter-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+}
+
+.leads-toolbar {
+  align-items: flex-start;
+}
+
+.leads-stage-filter {
+  min-width: 220px;
+  max-width: 320px;
+  flex: 1 1 220px;
+}
+.leads-stage-filter .adm-multiselect {
+  width: 100%;
+}
+
+.leads-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 0.85rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scroll-snap-type: x proximity;
+}
+
+.leads-col {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-radius);
+  box-shadow: var(--adm-shadow);
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease;
+}
+.leads-col:hover {
+  border-color: color-mix(in srgb, var(--adm-accent) 28%, var(--adm-line));
+}
+
+.leads-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem 0.65rem;
+  border-bottom: 1px solid var(--adm-line);
+}
+.leads-col-head h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--adm-ink);
+}
+.leads-col-count {
+  display: inline-flex;
+  min-width: 1.4rem;
+  justify-content: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--adm-surface-2);
+  color: var(--adm-muted);
+}
+
+.leads-col-body {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  align-content: start;
+  flex: 1;
+  overflow: auto;
+  max-height: min(68vh, 720px);
+}
+
+.leads-col-empty {
+  padding: 1.25rem 0.5rem;
+  text-align: center;
+  color: var(--adm-muted);
+  font-size: 0.8rem;
+  border: 1px dashed var(--adm-line);
+  border-radius: 10px;
+}
+
+.leads-card {
+  display: grid;
+  gap: 0.65rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--adm-surface-2);
+  border: 1px solid var(--adm-line);
+  color: var(--adm-ink);
+  font-weight: 500;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.leads-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--adm-accent) 40%, var(--adm-line));
+  box-shadow: var(--adm-shadow);
+}
+.leads-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--adm-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+.leads-card-top {
+  min-width: 0;
+}
+.leads-card-notes {
+  margin: 0;
+  color: var(--adm-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.leads-notes-cell {
+  max-width: 16rem;
+}
+.leads-notes-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--adm-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.leads-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--adm-muted);
+}
+.leads-card-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--adm-muted);
+}
+
+.leads-col.is-drop-target {
+  border-color: color-mix(in srgb, var(--adm-accent) 55%, var(--adm-line));
+  background: color-mix(in srgb, var(--adm-accent) 6%, var(--adm-surface));
+}
+
+.leads-card.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+.leads-card.is-draggable:active {
+  cursor: grabbing;
+}
+.leads-card.is-dragging {
+  box-shadow: none;
+}
+.leads-card.is-drag-overlay {
+  cursor: grabbing;
+  box-shadow: var(--adm-shadow);
+  border-color: color-mix(in srgb, var(--adm-accent) 50%, var(--adm-line));
+  transform: rotate(1.5deg);
+  pointer-events: none;
+}
+
+.leads-open-btn {
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+}
+
+/* Phone only — tablets keep the default board column width */
+@media (max-width: 767px) {
+  .leads-board {
+    grid-auto-columns: minmax(240px, 82vw);
+  }
+  .leads-stage-filter {
+    max-width: none;
+    flex-basis: 100%;
+  }
+}

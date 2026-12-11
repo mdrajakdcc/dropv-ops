@@ -1,0 +1,267 @@
+{
+  "info": {
+    "_postman_id": "8c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+    "name": "dropV Website APIs",
+    "description": "Public website APIs. No JWT required.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4100/api/v1"
+    },
+    {
+      "key": "productSlug",
+      "value": "dropv-lite-new"
+    },
+    {
+      "key": "accessorySlug",
+      "value": "dropv-cleaning-package"
+    },
+    {
+      "key": "filename",
+      "value": "example.jpg"
+    },
+    {
+      "key": "cartSession",
+      "value": ""
+    },
+    {
+      "key": "cartKind",
+      "value": "product"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "1. Get product list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/products"
+      }
+    },
+    {
+      "name": "2. Get product detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/products/{{productSlug}}"
+      }
+    },
+    {
+      "name": "3. Get accessories list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/accessories"
+      }
+    },
+    {
+      "name": "4. Get accessory detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/accessories/{{accessorySlug}}"
+      }
+    },
+    {
+      "name": "5. Get subscriptions list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/subscriptions"
+      }
+    },
+    {
+      "name": "6. Get contact information",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/contact"
+      }
+    },
+    {
+      "name": "7. Get privacy policy",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/privacy-policy"
+      }
+    },
+    {
+      "name": "8. Get terms of use",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/terms-of-use"
+      }
+    },
+    {
+      "name": "9. Get cookie policy",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/cookie-policy"
+      }
+    },
+    {
+      "name": "10. Get disclaimer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/disclaimer"
+      }
+    },
+    {
+      "name": "11. Get intellectual property",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/intellectual-property"
+      }
+    },
+    {
+      "name": "13. Get website file",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/website/files/{{filename}}"
+      }
+    },
+    {
+      "name": "14. Add to cart",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Website-Session",
+            "value": "{{cartSession}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"product\",\n  \"slug\": \"{{productSlug}}\",\n  \"qty\": 1\n}"
+        },
+        "url": "{{baseUrl}}/website/cart",
+        "description": "No JWT. Session cookie dropv_website_session is set automatically. Copy data.sessionId into cartSession for later calls, or send credentials with cookies. kind is product or accessory."
+      }
+    },
+    {
+      "name": "15. View cart",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Website-Session",
+            "value": "{{cartSession}}"
+          }
+        ],
+        "url": "{{baseUrl}}/website/cart"
+      }
+    },
+    {
+      "name": "16. Delete cart item",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Website-Session",
+            "value": "{{cartSession}}"
+          }
+        ],
+        "url": "{{baseUrl}}/website/cart/{{cartKind}}/{{productSlug}}"
+      }
+    },
+    {
+      "name": "17. Delete cart",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Website-Session",
+            "value": "{{cartSession}}"
+          }
+        ],
+        "url": "{{baseUrl}}/website/cart"
+      }
+    },
+    {
+      "name": "18. Create contact form",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"phone\": \"+971501234567\",\n  \"message\": \"I would like more information about dropV\"\n}"
+        },
+        "url": "{{baseUrl}}/website/create-contact-form"
+      }
+    },
+    {
+      "name": "19. Subscribe to newsletter",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jane@example.com\"\n}"
+        },
+        "url": "{{baseUrl}}/website/newsletter",
+        "description": "Public. Saves a newsletter email. Repeating the same email returns alreadySubscribed: true."
+      }
+    },
+    {
+      "name": "20. Create order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": {\n    \"name\": \"Jane Doe\",\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Doe\",\n    \"email\": \"jane@example.com\",\n    \"phone\": \"+971501234567\",\n    \"city\": \"Dubai\",\n    \"community\": \"Arabian Ranches\",\n    \"villaNumber\": \"12\",\n    \"addressLine\": \"Villa 12, Arabian Ranches\",\n    \"mapsUrl\": \"https://maps.google.com/?q=25.0657,55.1713\"\n  },\n  \"configuration\": {\n    \"installType\": \"Wall Insert\",\n    \"accessType\": \"twoWay\",\n    \"colorKey\": \"__custom__\",\n    \"bodyRal\": \"RAL2009\",\n    \"doorsRal\": \"RAL2009\",\n    \"paintType\": \"matt\",\n    \"civilWork\": \"company_team\"\n  },\n  \"lineItems\": [\n    {\n      \"type\": \"product\",\n      \"slug\": \"dropv-lite\",\n      \"label\": \"dropV Lite\",\n      \"amount\": 3400,\n      \"quantity\": 1\n    },\n    {\n      \"type\": \"custom_color\",\n      \"label\": \"Custom Color\",\n      \"amount\": 600,\n      \"quantity\": 1\n    },\n    {\n      \"type\": \"civil_work\",\n      \"label\": \"Civil Work — dropV Team\",\n      \"amount\": 500,\n      \"quantity\": 1\n    },\n    {\n      \"type\": \"accessory\",\n      \"slug\": \"package-detection1\",\n      \"label\": \"package detection\",\n      \"amount\": 999,\n      \"quantity\": 1\n    }\n  ],\n  \"payment\": {\n    \"stripeCheckoutSessionId\": \"cs_test_replace_me\",\n    \"paymentType\": \"full\",\n    \"amount\": 5499,\n    \"currency\": \"aed\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/website/orders",
+        "description": "Public. Put options once in configuration. Put cart once in lineItems (type, slug, label, amount, quantity). Do not repeat installType/accessType/paintType on the product line. Job is created on checkout.session.completed."
+      }
+    },
+    {
+      "name": "21. Create Stripe checkout session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 12900,\n  \"paymentType\": \"full\",\n  \"name\": \"DROPV Lite\",\n  \"customerEmail\": \"jane@example.com\",\n  \"successUrl\": \"http://localhost:3000/success-payment?status=success\",\n  \"cancelUrl\": \"http://localhost:3000/success-payment?status=cancelled\",\n  \"installationType\": \"wall_mounted\",\n  \"items\": [\n    {\n      \"kind\": \"product\",\n      \"slug\": \"{{productSlug}}\",\n      \"qty\": 1,\n      \"accessType\": \"oneWay\",\n      \"installationType\": \"wall_mounted\",\n      \"boxColorRal\": \"RAL9005\",\n      \"doorColorRal\": \"RAL9005\",\n      \"paintType\": \"matt\"\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/website/checkout/create-session",
+        "description": "Public. Creates a Stripe Checkout Session and returns sessionId + url. Call POST /website/orders with the same sessionId, customer, and items, then redirect to data.url. The Job is created only after checkout.session.completed."
+      }
+    }
+  ]
+}

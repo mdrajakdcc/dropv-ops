@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+.env
+.env.mongo
+.env.production
+# Local disk upload storage only (not apps/api/src/modules/Uploads)
+/uploads/
+/apps/api/uploads/
+/backups/
+*.log
+.DS_Store
+coverage/
+/apps/desktop/release/
+/installer/*
+!/installer/README.md
+!/installer/.gitignore
+*.tsbuildinfo
