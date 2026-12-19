@@ -17,6 +17,8 @@ import { invoiceFromJobs } from './website.invoice.service';
 import { WebsitePendingCheckout, type IWebsitePendingCheckout } from './website.checkout.model';
 import { findWebsitePromo, normalizePromoCode, promoCartProducts, requireWebsitePromo } from './website.promo';
 import type { CreateWebsiteCheckoutInput, CreateWebsiteOrderInput } from './website.order.validator';
+import { Product } from '../Products/product.model';
+import { normalizeInstallationType } from '../Products/installationType';
 
 const PENDING_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 const PAYMENT_WATCH_MS = 2 * 60 * 60 * 1000;
@@ -454,6 +456,99 @@ export async function savePendingWebsiteOrder(body: CreateWebsiteOrderInput) {
   };
 }
 
+function metaString(value: unknown) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * dropv.com creates its Stripe sessions itself (its own /api/stripe/create-session route), so there is
+ * no pending checkout here. Its metadata uses its own names; this maps them to the order fields:
+ *   productSlug, productName, color, bodyRalColor, doorsRalColor, door2RalColor, paintType,
+ *   accessType ("One way"), orderType ("Pre Order" | "Full Payment"), paymentMethod ("deposit" | "card"),
+ *   name, phone, email, and the shipping address (flat shipping_* / address keys or a JSON "shipping" string).
+ */
+export function websiteSessionMetadata(metadata?: Stripe.Metadata | null) {
+  const m = metadata || {};
+  const payment = `${metaString(m.paymentType)} ${metaString(m.paymentMethod)} ${metaString(m.orderType)}`.toLowerCase();
+  const paymentType: PaymentType | undefined =
+    metaString(m.paymentType) === 'deposit' || metaString(m.paymentType) === 'full'
+      ? (metaString(m.paymentType) as PaymentType)
+      : /deposit|pre\s*-?\s*order|reserve/.test(payment)
+        ? 'deposit'
+        : payment.trim()
+          ? 'full'
+          : undefined;
+  const access = metaString(m.accessType).toLowerCase().replace(/[^a-z]/g, '');
+  const accessType: 'oneWay' | 'twoWay' | undefined = access.startsWith('two')
+    ? 'twoWay'
+    : access.startsWith('one')
+      ? 'oneWay'
+      : undefined;
+  const installationType = normalizeInstallationType(m.installationType || m.installType);
+
+  let shipping: Record<string, unknown> = {};
+  if (metaString(m.shipping).startsWith('{')) {
+    try {
+      shipping = JSON.parse(metaString(m.shipping));
+    } catch {
+      shipping = {};
+    }
+  }
+  const pick = (...keys: string[]) => {
+    for (const key of keys) {
+      const value = metaString(shipping[key]) || metaString(m[key]) || metaString(m[`shipping_${key}`]);
+      if (value) return value;
+    }
+    return '';
+  };
+  const customer = {
+    name: metaString(m.name) || metaString(m.customerName),
+    email: metaString(m.email) || metaString(m.customerEmail),
+    phone: metaString(m.phone) || metaString(m.customerPhone),
+    addressLine: pick('line1', 'address', 'addressLine'),
+    addressLine2: pick('line2', 'addressLine2'),
+    city: pick('city'),
+    state: pick('state'),
+    zip: pick('postal_code', 'zip', 'postalCode'),
+  };
+
+  const bodyRal = metaString(m.bodyRalColor);
+  const doorsRal = metaString(m.doorsRalColor);
+  const door2Ral = metaString(m.door2RalColor);
+  const paintType = metaString(m.paintType);
+  const color = metaString(m.color);
+  const customColor = Boolean(bodyRal || doorsRal || paintType) || /custom/i.test(color);
+  const configuration = {
+    ...(color ? { colorKey: customColor ? '__custom__' : color, colorLabel: color } : {}),
+    ...(bodyRal ? { bodyRal } : {}),
+    ...(doorsRal ? { doorsRal } : {}),
+    ...(paintType ? { paintType } : {}),
+    ...(accessType ? { accessType } : {}),
+    ...(installationType ? { installationType } : {}),
+    customColor,
+  };
+  const notes = [
+    metaString(m.orderType) && `Website order type: ${metaString(m.orderType)}`,
+    color && `Finish: ${color}`,
+    door2Ral && `Door 2 RAL: ${door2Ral}`,
+    metaString(m.notes),
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    productSlug: metaString(m.productSlug),
+    productName: metaString(m.productName),
+    paymentType,
+    accessType,
+    installationType,
+    customColor,
+    configuration,
+    customer: Object.values(customer).some(Boolean) ? customer : null,
+    notes,
+  };
+}
+
 /** Create the Job Order from Stripe checkout.session.completed. */
 export async function fulfillWebsiteCheckout(session: Stripe.Checkout.Session) {
   const inFlight = fulfillingSessions.get(session.id);
@@ -470,7 +565,13 @@ async function fulfillWebsiteCheckoutOnce(session: Stripe.Checkout.Session) {
   if (!isStripeCheckoutPaid(session)) return null;
 
   const pending = await WebsitePendingCheckout.findOne({ sessionId: session.id });
-  if (!pending && session.metadata?.source !== 'website') {
+  const meta = websiteSessionMetadata(session.metadata);
+  // A session dropv.com created itself has no pending record; it is recognised by a real product slug.
+  const fromWebsite =
+    Boolean(pending) ||
+    session.metadata?.source === 'website' ||
+    Boolean(meta.productSlug && (await Product.exists({ slug: meta.productSlug })));
+  if (!fromWebsite) {
     return null;
   }
   if (pending?.status === 'completed') {
@@ -484,30 +585,24 @@ async function fulfillWebsiteCheckoutOnce(session: Stripe.Checkout.Session) {
     }
   }
 
-  const customer = customerFromStripe(session, pending?.customer || null);
+  const customer = customerFromStripe(session, pending?.customer || meta.customer);
   let items = checkoutItemsFrom(pending?.items);
   if (!items.length) {
     items = checkoutItemsFrom(await cartItemsForSession(pending?.cartSessionId));
   }
-  if (!items.length && session.metadata?.productSlug) {
+  if (!items.length && meta.productSlug) {
     items = [
       {
         kind: 'product',
-        slug: session.metadata.productSlug,
+        slug: meta.productSlug,
         qty: 1,
-        accessType: session.metadata.accessType === 'twoWay' ? 'twoWay' : 'oneWay',
-        customColor: false,
-        ...(session.metadata.installationType === 'floor_standing' ||
-        session.metadata.installationType === 'wall_mounted' ||
-        session.metadata.installationType === 'wall_insert'
-          ? { installationType: session.metadata.installationType }
-          : {}),
+        accessType: meta.accessType || 'oneWay',
+        customColor: meta.customColor,
+        ...(meta.installationType ? { installationType: meta.installationType } : {}),
       },
     ];
   }
-  const paymentType = (pending?.paymentType ||
-    session.metadata?.paymentType ||
-    'full') as PaymentType;
+  const paymentType = (pending?.paymentType || meta.paymentType || 'full') as PaymentType;
 
   const result = await createWebsiteOrder({
     customer,
@@ -522,23 +617,20 @@ async function fulfillWebsiteCheckoutOnce(session: Stripe.Checkout.Session) {
       shipmentFee: pending?.shipmentFee,
     },
     shipmentFee: pending?.shipmentFee,
-    notes: pending?.notes,
+    notes: pending?.notes || meta.notes || undefined,
     promoCode: pending?.promoCode || session.metadata?.promoCode || undefined,
-    installationType:
-      pending?.installationType ||
-      (session.metadata?.installationType === 'floor_standing' ||
-      session.metadata?.installationType === 'wall_mounted' ||
-      session.metadata?.installationType === 'wall_insert'
-        ? session.metadata.installationType
-        : undefined),
+    installationType: pending?.installationType || meta.installationType,
     civilWork: pending?.civilWork,
     accessType:
       (pending?.configuration as { accessType?: 'oneWay' | 'twoWay' } | undefined)?.accessType ||
-      (session.metadata?.accessType === 'twoWay' ? 'twoWay' : session.metadata?.accessType === 'oneWay' ? 'oneWay' : undefined),
-    paintType: (pending?.configuration as { paintType?: string } | undefined)?.paintType,
-    customColor: Boolean((pending?.configuration as { customColor?: boolean } | undefined)?.customColor),
-    configuration: pending?.configuration as CreateWebsiteOrderInput['configuration'],
-    fallbackProductName: pending?.name || session.line_items?.data?.[0]?.description || undefined,
+      meta.accessType,
+    paintType: (pending?.configuration as { paintType?: string } | undefined)?.paintType || meta.configuration.paintType,
+    customColor: pending
+      ? Boolean((pending.configuration as { customColor?: boolean } | undefined)?.customColor)
+      : meta.customColor,
+    configuration: (pending?.configuration || (pending ? undefined : meta.configuration)) as CreateWebsiteOrderInput['configuration'],
+    fallbackProductName:
+      pending?.name || meta.productName || session.line_items?.data?.[0]?.description || undefined,
   });
 
   if (pending) {

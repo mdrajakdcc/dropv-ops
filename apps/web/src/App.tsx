@@ -13,9 +13,7 @@ import { TicketsPage } from './pages/TicketsPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { AccessoriesPage } from './pages/AccessoriesPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
-import { BlogsPage } from './pages/BlogsPage';
 import { WebsiteHomePage } from './pages/WebsiteHomePage';
-import { EventsPage } from './pages/EventsPage';
 import { ContactPage } from './pages/ContactPage';
 import { ContactFormsPage } from './pages/ContactFormsPage';
 import { NewsletterPage } from './pages/NewsletterPage';
@@ -177,22 +175,6 @@ export default function App() {
               perm={['subscriptions:read', 'subscriptions:manage', 'products:read', 'products:manage']}
             >
               <SubscriptionsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="blogs"
-          element={
-            <RequirePermission perm={['blogs:read', 'blogs:manage', 'products:read', 'products:manage']}>
-              <BlogsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="events"
-          element={
-            <RequirePermission perm={['events:read', 'events:manage', 'products:read', 'products:manage']}>
-              <EventsPage />
             </RequirePermission>
           }
         />

@@ -9,8 +9,25 @@ import { ForbiddenPage } from '../permissions';
 type SubscriberRow = {
   _id: string;
   email: string;
+  sources?: string[];
+  productSlugs?: string[];
+  planSlugs?: string[];
   createdAt?: string;
+  updatedAt?: string;
 };
+
+const SOURCE_LABELS: Record<string, string> = {
+  footer: 'Footer',
+  contact: 'Contact page',
+  notify_me: 'Notify me',
+  products: 'Products',
+  subscriptions: 'Subscriptions',
+  other: 'Other',
+};
+
+function sourceLabel(source: string) {
+  return SOURCE_LABELS[source] || source;
+}
 
 const PAGE_SIZE = 12;
 
@@ -48,11 +65,13 @@ export function NewsletterPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [source, setSource] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api<{ data: SubscriberRow[] }>('/website/newsletter');
+      const qs = source ? `?source=${encodeURIComponent(source)}` : '';
+      const res = await api<{ data: SubscriberRow[] }>(`/website/newsletter${qs}`);
       setItems(Array.isArray(res.data) ? res.data : []);
     } catch (err: any) {
       toast.error(err.message || 'Could not load newsletter subscribers');
@@ -60,7 +79,7 @@ export function NewsletterPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     if (isAdmin) load();
@@ -69,7 +88,12 @@ export function NewsletterPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
-    return items.filter((row) => row.email.toLowerCase().includes(q));
+    return items.filter(
+      (row) =>
+        row.email.toLowerCase().includes(q) ||
+        (row.productSlugs || []).some((slug) => slug.toLowerCase().includes(q)) ||
+        (row.planSlugs || []).some((slug) => slug.toLowerCase().includes(q))
+    );
   }, [items, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -77,7 +101,7 @@ export function NewsletterPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [query]);
+  }, [query, source]);
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
@@ -85,10 +109,14 @@ export function NewsletterPage() {
 
   const stats = useMemo(
     () => [
-      { label: 'Subscribers', value: String(items.length) },
+      { label: source ? `Subscribers · ${sourceLabel(source)}` : 'Subscribers', value: String(items.length) },
+      {
+        label: 'Waiting for launch',
+        value: String(items.filter((row) => (row.sources || []).includes('notify_me')).length),
+      },
       { label: 'Today', value: String(items.filter((row) => isSameDay(row.createdAt)).length) },
     ],
-    [items]
+    [items, source]
   );
 
   if (!isAdmin) {
@@ -120,16 +148,24 @@ export function NewsletterPage() {
           <div className="adm-toolbar">
             <input
               className="adm-search"
-              placeholder="Search email…"
+              placeholder="Search email or product…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search newsletter emails"
             />
+            <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="Filter by signup source">
+              <option value="">All sources</option>
+              {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
         {loading ? (
-          <SkeletonRows rows={8} cols={2} />
+          <SkeletonRows rows={8} cols={4} />
         ) : rows.length === 0 ? (
           <EmptyState title="No subscribers" body="Emails from the website newsletter form will appear here." />
         ) : (
@@ -138,6 +174,8 @@ export function NewsletterPage() {
               <thead>
                 <tr>
                   <th>Email</th>
+                  <th>Signed up from</th>
+                  <th>Interested in</th>
                   <th>Subscribed</th>
                 </tr>
               </thead>
@@ -146,6 +184,24 @@ export function NewsletterPage() {
                   <tr key={row._id}>
                     <td>
                       <strong>{row.email}</strong>
+                    </td>
+                    <td>
+                      {(row.sources || []).length ? (
+                        <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+                          {(row.sources || []).map((s) => (
+                            <span key={s} className={`adm-status ${s === 'notify_me' ? 'on' : ''}`}>
+                              {sourceLabel(s)}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {[...(row.productSlugs || []), ...(row.planSlugs || []).map((slug) => `${slug} plan`)].join(', ') || (
+                        <span className="muted">—</span>
+                      )}
                     </td>
                     <td>
                       <span className="muted">{formatWhen(row.createdAt)}</span>

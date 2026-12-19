@@ -41,6 +41,7 @@ export type JobRow = {
     lineTotal?: number;
     accessType?: string;
     customColor?: boolean;
+    installationType?: string;
   }>;
   boxTypeCode?: string;
   boxColorRal?: string;

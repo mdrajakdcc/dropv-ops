@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { PRODUCT_INSTALLATION_TYPES, type ProductInstallationType } from '../Products/product.model';
 import {
   DELIVERY_STATUSES,
   JOB_STATUSES,
@@ -75,6 +76,8 @@ export interface IJobOrderItem {
   doorColorRal?: string;
   paintType?: string;
   customColor?: boolean;
+  /** How the box is mounted: floor_standing / wall_mounted / wall_insert / ground_insert. */
+  installationType?: ProductInstallationType;
 }
 
 export interface IJob extends Document {
@@ -203,6 +206,7 @@ const JobSchema = new Schema<IJob>(
           doorColorRal: { type: String },
           paintType: { type: String, trim: true },
           customColor: { type: Boolean },
+          installationType: { type: String, enum: PRODUCT_INSTALLATION_TYPES },
           _id: false,
         },
       ],

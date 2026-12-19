@@ -17,6 +17,9 @@ type SubscriptionRow = {
   monthlyPrice?: number;
   yearlyPrice?: number;
   popular?: boolean;
+  badge?: string;
+  priceLabel?: string;
+  includesPlan?: string;
   featuresHeading?: string;
   features?: string[];
   status: boolean;
@@ -28,6 +31,9 @@ type FormState = {
   monthlyPrice: string;
   yearlyPrice: string;
   popular: boolean;
+  badge: string;
+  priceLabel: string;
+  includesPlan: string;
   featuresHeading: string;
   features: string[];
   status: boolean;
@@ -41,14 +47,17 @@ const emptyForm: FormState = {
   monthlyPrice: '',
   yearlyPrice: '',
   popular: false,
+  badge: '',
+  priceLabel: '',
+  includesPlan: '',
   featuresHeading: '',
   features: [],
   status: true,
   seo: emptySeo,
 };
 
-function formatPrice(value: number) {
-  if (!Number.isFinite(value) || value <= 0) return 'Included';
+function formatPrice(value: number, priceLabel?: string) {
+  if (!Number.isFinite(value) || value <= 0) return priceLabel?.trim() || 'Included';
   return formatUsd(value);
 }
 
@@ -69,6 +78,9 @@ function formFromRow(row: SubscriptionRow): FormState {
     monthlyPrice: row.monthlyPrice ? String(row.monthlyPrice) : '',
     yearlyPrice: row.yearlyPrice ? String(row.yearlyPrice) : '',
     popular: Boolean(row.popular),
+    badge: row.badge || '',
+    priceLabel: row.priceLabel || '',
+    includesPlan: row.includesPlan || '',
     featuresHeading: row.featuresHeading || '',
     features,
     status: row.status !== false,
@@ -83,6 +95,9 @@ function payloadFromForm(form: FormState) {
     monthlyPrice: num(form.monthlyPrice),
     yearlyPrice: num(form.yearlyPrice),
     popular: form.popular,
+    badge: form.badge.trim(),
+    priceLabel: form.priceLabel.trim(),
+    includesPlan: form.includesPlan.trim(),
     featuresHeading: form.featuresHeading.trim(),
     features,
     status: form.status,
@@ -297,11 +312,14 @@ export function SubscriptionsPage() {
                       <strong>{row.name}</strong>
                       <div className="muted">
                         #{row.id}
-                        {row.popular ? ' · Most popular' : ''}
+                        {row.popular ? ` · ${row.badge || 'Most popular'}` : row.badge ? ` · ${row.badge}` : ''}
+                        {row.includesPlan
+                          ? ` · Builds on ${items.find((p) => p.slug === row.includesPlan)?.name || row.includesPlan}`
+                          : ''}
                       </div>
                     </td>
-                    <td>{formatPrice(row.monthlyPrice || 0)}</td>
-                    <td>{formatPrice(row.yearlyPrice || 0)}</td>
+                    <td>{formatPrice(row.monthlyPrice || 0, row.priceLabel)}</td>
+                    <td>{formatPrice(row.yearlyPrice || 0, row.priceLabel)}</td>
                     <td>{row.features?.length || 0}</td>
                     <td>
                       <span className={`adm-status ${row.status ? 'on' : 'off'}`}>
@@ -406,7 +424,18 @@ export function SubscriptionsPage() {
               />
             </label>
           </div>
-          <p className="muted">Leave both prices at 0 to show “Included”, like dropV Basic.</p>
+          <label className="field">
+            <span>Price label</span>
+            <input
+              value={form.priceLabel}
+              onChange={(e) => setForm({ ...form, priceLabel: e.target.value })}
+              placeholder="Price coming soon"
+            />
+          </label>
+          <p className="muted">
+            The price label is shown while both prices are 0. Leave both prices at 0 and the label empty to show
+            “Included”, like Basic.
+          </p>
           <div className="product-form-checks">
             <label className="field-check">
               <input
@@ -425,6 +454,36 @@ export function SubscriptionsPage() {
               <span>Show on website</span>
             </label>
           </div>
+          <div className="adm-form-grid">
+            <label className="field">
+              <span>Badge</span>
+              <input
+                value={form.badge}
+                onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                placeholder="Most Popular"
+              />
+            </label>
+            <label className="field">
+              <span>Builds on plan</span>
+              <select value={form.includesPlan} onChange={(e) => setForm({ ...form, includesPlan: e.target.value })}>
+                <option value="">None</option>
+                {items
+                  .filter((p) => p._id !== editing?._id)
+                  .map((p) => (
+                    <option key={p._id} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+                {form.includesPlan && !items.some((p) => p.slug === form.includesPlan) ? (
+                  <option value={form.includesPlan}>{form.includesPlan} (not found)</option>
+                ) : null}
+              </select>
+            </label>
+          </div>
+          <p className="muted">
+            With a plan chosen, the website shows “Everything in &lt;plan&gt;, and” above the features, instead of the
+            features heading.
+          </p>
           <label className="field">
             <span>Features heading</span>
             <input

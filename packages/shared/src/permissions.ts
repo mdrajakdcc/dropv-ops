@@ -16,9 +16,7 @@ export const RESOURCES = [
   'legal',
   'contact',
   'subscriptions',
-  'blogs',
   'home',
-  'events',
   'dashboard',
   'audit',
   'integrations',
@@ -102,9 +100,7 @@ function productRead(): Permission[] {
     perm('legal', 'read'),
     perm('contact', 'read'),
     perm('subscriptions', 'read'),
-    perm('blogs', 'read'),
     perm('home', 'read'),
-    perm('events', 'read'),
   ];
 }
 
@@ -130,18 +126,10 @@ function productManage(): Permission[] {
     perm('subscriptions', 'create'),
     perm('subscriptions', 'update'),
     perm('subscriptions', 'delete'),
-    perm('blogs', 'read'),
-    perm('blogs', 'create'),
-    perm('blogs', 'update'),
-    perm('blogs', 'delete'),
     perm('home', 'read'),
     perm('home', 'create'),
     perm('home', 'update'),
     perm('home', 'delete'),
-    perm('events', 'read'),
-    perm('events', 'create'),
-    perm('events', 'update'),
-    perm('events', 'delete'),
   ];
 }
 

@@ -1,7 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { productController } from '../Products/product.controller';
-import { accessoryController } from '../Accessories/accessory.controller';
 import { subscriptionController } from '../Subscriptions/subscription.controller';
 import { contactController } from '../Contact/contact.controller';
 import { createContactFormSchema } from '../Contact/contact.validator';
@@ -18,17 +17,26 @@ import {
   websiteInvoiceQuerySchema,
 } from './website.order.validator';
 import { websiteNewsletterController } from './website.newsletter.controller';
-import { subscribeNewsletterSchema } from './website.newsletter.validator';
+import {
+  listNewsletterQuerySchema,
+  notifyMeSchema,
+  subscribeNewsletterSchema,
+} from './website.newsletter.validator';
+import { websiteContentController } from './website.content.controller';
+import { absoluteWebsiteMedia } from './website.media';
+import { slugParamsSchema as subscriptionSlugSchema } from '../Subscriptions/subscription.validator';
 import { asyncHandler } from '../../core/middlewares/asyncHandler';
 import { validate } from '../../core/middlewares/validate';
 import { jwtBearerAuth } from '../../core/middlewares/jwtAuth';
 import { requirePermission } from '../../core/middlewares/requirePermission';
 import { HttpException } from '../../core/error-handlers/httpException';
 import { slugParamsSchema as productSlugSchema } from '../Products/product.validator';
-import { slugParamsSchema as accessorySlugSchema } from '../Accessories/accessory.validator';
 import type { LegalSlug } from '../Legal/legal.constants';
 
 const router = Router();
+
+// Media paths in every response become absolute URLs, so the website (another origin) can load them.
+router.use(absoluteWebsiteMedia);
 
 const readPerms = [
   'contact:read',
@@ -47,12 +55,6 @@ const writePerms = [
   'accessories:manage',
   'home:update',
   'home:manage',
-  'blogs:create',
-  'blogs:update',
-  'blogs:manage',
-  'events:create',
-  'events:update',
-  'events:manage',
   'legal:update',
   'legal:manage',
 ] as const;
@@ -91,6 +93,12 @@ router.post(
   asyncHandler(uploadWebsiteFile)
 );
 
+// Layout data for every page (header product menu, footer contact + legal links).
+router.get('/site', asyncHandler(websiteContentController.site.bind(websiteContentController)));
+router.get('/home', asyncHandler(websiteContentController.home.bind(websiteContentController)));
+router.get('/compare', asyncHandler(websiteContentController.compare.bind(websiteContentController)));
+router.get('/legal', asyncHandler(websiteContentController.legalList.bind(websiteContentController)));
+
 router.get('/products', asyncHandler(productController.listPublic.bind(productController)));
 router.get(
   '/products/:slug',
@@ -98,16 +106,14 @@ router.get(
   asyncHandler(productController.getPublic.bind(productController))
 );
 
-router.get('/accessories', asyncHandler(accessoryController.listPublic.bind(accessoryController)));
-router.get(
-  '/accessories/:slug',
-  validate(accessorySlugSchema, 'params'),
-  asyncHandler(accessoryController.getPublic.bind(accessoryController))
-);
-
 router.get(
   '/subscriptions',
   asyncHandler(subscriptionController.listPublic.bind(subscriptionController))
+);
+router.get(
+  '/subscriptions/:slug',
+  validate(subscriptionSlugSchema, 'params'),
+  asyncHandler(subscriptionController.getPublic.bind(subscriptionController))
 );
 
 router.get('/contact', asyncHandler(contactController.getPublic.bind(contactController)));
@@ -117,15 +123,22 @@ router.post(
   asyncHandler(contactController.createForm.bind(contactController))
 );
 
+// dropv.com posts { email } to /create-web-subscribers from the footer, contact page and "Notify me".
 router.post(
-  '/newsletter',
+  ['/newsletter', '/create-web-subscribers'],
   validate(subscribeNewsletterSchema),
   asyncHandler(websiteNewsletterController.subscribe.bind(websiteNewsletterController))
+);
+router.post(
+  '/notify-me',
+  validate(notifyMeSchema),
+  asyncHandler(websiteNewsletterController.notifyMe.bind(websiteNewsletterController))
 );
 router.get(
   '/newsletter',
   jwtBearerAuth(),
   requirePermission(...readPerms),
+  validate(listNewsletterQuerySchema, 'query'),
   asyncHandler(websiteNewsletterController.list.bind(websiteNewsletterController))
 );
 
@@ -174,7 +187,7 @@ router.get(
   asyncHandler(legalController.getPublic.bind(legalController))
 );
 router.get(
-  '/terms-of-use',
+  ['/terms-of-use', '/terms-of-service'],
   legalPage('terms-of-use'),
   asyncHandler(legalController.getPublic.bind(legalController))
 );
@@ -189,13 +202,8 @@ router.get(
   asyncHandler(legalController.getPublic.bind(legalController))
 );
 router.get(
-  '/intellectual-property',
+  ['/intellectual-property', '/intellectual-property-rights'],
   legalPage('intellectual-property'),
-  asyncHandler(legalController.getPublic.bind(legalController))
-);
-router.get(
-  '/cancellation-policy',
-  legalPage('cancellation-policy'),
   asyncHandler(legalController.getPublic.bind(legalController))
 );
 

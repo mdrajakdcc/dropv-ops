@@ -5,7 +5,6 @@ import { connectToDatabase, disconnectFromDatabase } from '../database/mongoose'
 import { Role } from '../modules/Roles/role.model';
 import { User } from '../modules/Users/user.model';
 import { CatalogItem } from '../modules/Catalog/catalog.model';
-import { Product, ProductModelOption } from '../modules/Products/product.model';
 import { Lead } from '../modules/Leads/lead.model';
 import { Customer } from '../modules/Customers/customer.model';
 import {
@@ -46,63 +45,12 @@ const RAL_COLORS = Object.values(ralJson)
   }))
   .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 
+// Box types match the website products (Drop V1 / V2 / V3); prices are set per product in Ops.
 const BOX_TYPES = [
-  // Placeholder USD list prices — set real prices in Products / Catalog
-  { code: 'DROPV_LITE_ONE_WAY', name: 'dropV Lite One Way', meta: { price: 1499 } },
-  { code: 'DROPV_LITE_TWO_WAY', name: 'dropV Lite Two Way', meta: { price: 1799 } },
-  { code: 'DROPV_MAX', name: 'dropV Max', meta: { price: 2199 } },
+  { code: 'DROP_V1', name: 'Drop V1' },
+  { code: 'DROP_V2', name: 'Drop V2' },
+  { code: 'DROP_V3', name: 'Drop V3' },
 ];
-
-// Demo products for the Products section (used by leads + manual orders). Placeholder USD prices.
-const PRODUCTS = [
-  {
-    slug: 'dropv-lite',
-    name: 'dropV Lite',
-    model: 'DROPV_LITE',
-    price: 1499,
-    priceTwoWay: 1799,
-    stock: 10,
-    stockTwoWay: 10,
-    description: 'Compact smart parcel box for homes. Available as one-way or two-way access.',
-    tags: ['Smart lock', 'Weatherproof', 'App controlled'],
-    comes: ['dropV Lite box', 'Mounting kit', 'Quick start guide'],
-    specifications: [
-      { key: 'Access', value: 'One-way / Two-way' },
-      { key: 'Material', value: 'Powder-coated steel' },
-      { key: 'Power', value: 'Mains with battery backup' },
-    ],
-  },
-  {
-    slug: 'dropv-max',
-    name: 'dropV Max',
-    model: 'DROPV_MAX',
-    price: 2199,
-    priceTwoWay: 2499,
-    stock: 5,
-    stockTwoWay: 5,
-    description: 'Large-capacity smart parcel box for bigger deliveries and multi-occupant homes.',
-    tags: ['Large capacity', 'Smart lock', 'App controlled'],
-    comes: ['dropV Max box', 'Mounting kit', 'Quick start guide'],
-    specifications: [
-      { key: 'Access', value: 'One-way / Two-way' },
-      { key: 'Material', value: 'Powder-coated steel' },
-      { key: 'Power', value: 'Mains with battery backup' },
-    ],
-  },
-];
-
-async function seedProducts() {
-  for (const p of PRODUCTS) {
-    await ProductModelOption.updateOne({ name: p.model }, { $setOnInsert: { name: p.model } }, { upsert: true });
-    if (await Product.exists({ slug: p.slug })) {
-      console.log(`Product ${p.slug} already exists — left unchanged`);
-      continue;
-    }
-    const last = await Product.findOne().sort({ id: -1 }).select('id').lean();
-    await Product.create({ ...p, id: (last?.id || 0) + 1, status: true });
-    console.log(`Created product ${p.slug}`);
-  }
-}
 
 async function seed() {
   // This seed wipes jobs, leads, customers and logs. Never let it run against production by accident.
@@ -150,7 +98,7 @@ async function seed() {
   }
   console.log(`Seeded ${BOX_TYPES.length} box types`);
 
-  await seedProducts();
+  // Products, home, plans, contact and legal pages come from dropv.com: npm run seed:website
 
   const rolesByKey = Object.fromEntries(
     await Promise.all(
@@ -248,7 +196,7 @@ async function seed() {
   // Example sales tax rate so the tax line shows up in local testing (edit under Settings → Sales tax)
   await SalesTaxRate.updateOne({ state: 'NY' }, { $setOnInsert: { state: 'NY', rate: 8.875 } }, { upsert: true });
 
-  console.log('Seed complete (roles, catalog, products, users).');
+  console.log('Seed complete (roles, catalog, users). Run `npm run seed:website` for the dropv.com content.');
   console.log(`Login: admin@dropv.com / ${DEMO_PASSWORD}`);
   await disconnectFromDatabase();
 }

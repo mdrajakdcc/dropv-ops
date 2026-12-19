@@ -18,13 +18,18 @@ function duplicateMessage(err: any) {
 class SubscriptionController {
   async listPublic(_req: Request, res: Response) {
     const items = await Subscription.find({ status: true }).sort({ id: 1, name: 1 });
-    res.json({ success: true, data: items.map(toWebsiteSubscription) });
+    const names = new Map(items.map((row) => [row.slug, row.name]));
+    res.json({ success: true, data: items.map((row) => toWebsiteSubscription(row, names)) });
   }
 
   async getPublic(req: Request, res: Response) {
     const item = await Subscription.findOne({ slug: req.params.slug, status: true });
     if (!item) throw new HttpException(404, 'not_found', 'Subscription not found');
-    res.json({ success: true, data: toWebsiteSubscription(item) });
+    const parent = item.includesPlan
+      ? await Subscription.findOne({ slug: item.includesPlan, status: true }).select('slug name')
+      : null;
+    const names = new Map(parent ? [[parent.slug, parent.name]] : []);
+    res.json({ success: true, data: toWebsiteSubscription(item, names) });
   }
 
   async list(req: Request, res: Response) {

@@ -13,7 +13,11 @@ import { emptySeo, SeoFields, seoFromRow, seoPayload, type SeoForm } from '../co
 
 type SpecRow = { key: string; value: string };
 type FaqRow = { question: string; answer: string };
-type ColorRow = { name: string; key: string; image: string; color: string };
+type ColorPartRow = { name: string; color: string };
+type ColorRow = { name: string; key: string; image: string; color: string; note: string; parts: ColorPartRow[] };
+type FeatureRow = { title: string; description: string; icon: string };
+type Availability = 'available' | 'pre_order' | 'coming_soon' | 'sold_out';
+type InstallationType = 'wall_mounted' | 'floor_standing' | 'wall_insert' | 'ground_insert';
 type AccessoryOption = { _id: string; name: string; slug: string };
 
 type PromoType = 'percent' | 'amount';
@@ -24,6 +28,13 @@ type ProductRow = {
   name: string;
   slug: string;
   model?: string;
+  subtitle?: string;
+  bestFor?: string;
+  lockerCount?: number;
+  availability?: Availability;
+  priceLabel?: string;
+  sortOrder?: number;
+  features?: FeatureRow[];
   price: number;
   customColorPrice?: number;
   customColorPriceTwoWay?: number;
@@ -65,10 +76,10 @@ type ProductRow = {
   faqs?: FaqRow[];
   accessories?: string[];
   carouselImages?: string[];
-  colorImages?: ColorRow[];
-  accessTypes?: ColorRow[];
+  colorImages?: Partial<ColorRow>[];
+  accessTypes?: Partial<ColorRow>[];
   payments?: string[];
-  installationTypes?: string[];
+  installationTypes?: InstallationType[];
   seo?: SeoForm;
 };
 
@@ -76,6 +87,13 @@ type FormState = {
   name: string;
   slug: string;
   model: string;
+  subtitle: string;
+  bestFor: string;
+  lockerCount: string;
+  availability: Availability;
+  priceLabel: string;
+  sortOrder: string;
+  features: FeatureRow[];
   price: string;
   customColorPrice: string;
   customColorPriceTwoWay: string;
@@ -118,25 +136,42 @@ type FormState = {
   colorImages: ColorRow[];
   accessTypes: ColorRow[];
   payments: string[];
-  installationTypes: string[];
+  installationTypes: InstallationType[];
   seo: SeoForm;
 };
 
 const PAGE_SIZE = 12;
 const PAYMENT_OPTIONS = ['depositPayment', 'cardPayment'] as const;
-const INSTALLATION_OPTIONS = [
-  { key: 'wall_mounted', label: 'Wall mounted' },
-  { key: 'floor_standing', label: 'Floor standing' },
-  { key: 'wall_insert', label: 'Wall insert' },
-] as const;
+const INSTALLATION_OPTIONS: { key: InstallationType; label: string }[] = [
+  { key: 'floor_standing', label: 'Floor Standing' },
+  { key: 'wall_mounted', label: 'Wall Mount' },
+  { key: 'wall_insert', label: 'Wall Insert' },
+  { key: 'ground_insert', label: 'Ground Insert' },
+];
+const DEFAULT_INSTALLATION_TYPES: InstallationType[] = ['wall_mounted', 'floor_standing', 'wall_insert'];
+const AVAILABILITY_OPTIONS: { key: Availability; label: string }[] = [
+  { key: 'available', label: 'Available' },
+  { key: 'pre_order', label: 'Pre-order' },
+  { key: 'coming_soon', label: 'Coming soon' },
+  { key: 'sold_out', label: 'Sold out' },
+];
+const emptyFeature: FeatureRow = { title: '', description: '', icon: '' };
+const emptyPart: ColorPartRow = { name: '', color: '' };
 const emptySpec: SpecRow = { key: '', value: '' };
 const emptyFaq: FaqRow = { question: '', answer: '' };
-const emptyColor: ColorRow = { name: '', key: '', image: '', color: '' };
+const emptyColor: ColorRow = { name: '', key: '', image: '', color: '', note: '', parts: [] };
 
 const emptyForm: FormState = {
   name: '',
   slug: '',
   model: '',
+  subtitle: '',
+  bestFor: '',
+  lockerCount: '1',
+  availability: 'available',
+  priceLabel: '',
+  sortOrder: '',
+  features: [],
   price: '',
   customColorPrice: '',
   customColorPriceTwoWay: '',
@@ -179,7 +214,7 @@ const emptyForm: FormState = {
   colorImages: [],
   accessTypes: [],
   payments: ['depositPayment', 'cardPayment'],
-  installationTypes: ['wall_mounted', 'floor_standing', 'wall_insert'],
+  installationTypes: DEFAULT_INSTALLATION_TYPES,
   seo: emptySeo,
 };
 
@@ -332,6 +367,26 @@ function AccessoryList({
   );
 }
 
+function availabilityLabel(value?: Availability) {
+  return AVAILABILITY_OPTIONS.find((option) => option.key === value)?.label || 'Available';
+}
+
+function colorFromApi(row: Partial<ColorRow>): ColorRow {
+  return {
+    name: row.name || '',
+    key: row.key || '',
+    image: row.image || '',
+    color: row.color || '',
+    note: row.note || '',
+    parts: (row.parts || []).map((part) => ({ name: part.name || '', color: part.color || '' })),
+  };
+}
+
+function int(value: string, fallback = 0) {
+  const n = Math.round(Number(value));
+  return value.trim() !== '' && Number.isFinite(n) ? n : fallback;
+}
+
 function num(value: string) {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : 0;
@@ -349,6 +404,17 @@ function formFromRow(row: ProductRow): FormState {
     name: row.name || '',
     slug: row.slug || '',
     model: row.model || '',
+    subtitle: row.subtitle || '',
+    bestFor: row.bestFor || '',
+    lockerCount: String(row.lockerCount ?? 1),
+    availability: row.availability || 'available',
+    priceLabel: row.priceLabel || '',
+    sortOrder: row.sortOrder ? String(row.sortOrder) : '',
+    features: (row.features || []).map((feature) => ({
+      title: feature.title || '',
+      description: feature.description || '',
+      icon: feature.icon || '',
+    })),
     price: row.price ? String(row.price) : '',
     customColorPrice: row.customColorPrice ? String(row.customColorPrice) : '',
     customColorPriceTwoWay: row.customColorPriceTwoWay ? String(row.customColorPriceTwoWay) : '',
@@ -391,22 +457,10 @@ function formFromRow(row: ProductRow): FormState {
       question: row.question || '',
       answer: row.answer || '',
     })),
-    colorImages: (row.colorImages || []).map((row) => ({
-      name: row.name || '',
-      key: row.key || '',
-      image: row.image || '',
-      color: row.color || '',
-    })),
-    accessTypes: (row.accessTypes || []).map((row) => ({
-      name: row.name || '',
-      key: row.key || '',
-      image: row.image || '',
-      color: row.color || '',
-    })),
+    colorImages: (row.colorImages || []).map(colorFromApi),
+    accessTypes: (row.accessTypes || []).map(colorFromApi),
     payments: row.payments?.length ? row.payments : ['depositPayment', 'cardPayment'],
-    installationTypes: row.installationTypes?.length
-      ? row.installationTypes
-      : ['wall_mounted', 'floor_standing', 'wall_insert'],
+    installationTypes: row.installationTypes?.length ? row.installationTypes : DEFAULT_INSTALLATION_TYPES,
     seo: seoFromRow(row.seo),
   };
 }
@@ -420,6 +474,10 @@ function payloadFromForm(form: FormState) {
     .map((row) => ({
       ...row,
       name: row.name.trim(),
+      note: row.note.trim(),
+      parts: row.parts
+        .filter((part) => part.name.trim() || part.color.trim())
+        .map((part) => ({ name: part.name.trim(), color: part.color.trim() })),
     }));
   const accessTypes = form.accessTypes
     .filter((row) => row.name.trim() || row.image.trim())
@@ -428,11 +486,25 @@ function payloadFromForm(form: FormState) {
       name: row.name.trim(),
       key: row.name.trim(),
       color: '',
+      parts: [],
     }));
   return {
     name: form.name.trim(),
     slug: form.slug.trim() || undefined,
     model: form.model.trim(),
+    subtitle: form.subtitle.trim(),
+    bestFor: form.bestFor.trim(),
+    lockerCount: Math.max(0, int(form.lockerCount, 1)),
+    availability: form.availability,
+    priceLabel: form.priceLabel.trim(),
+    sortOrder: int(form.sortOrder),
+    features: form.features
+      .filter((row) => row.title.trim())
+      .map((row) => ({
+        title: row.title.trim(),
+        description: row.description.trim(),
+        icon: row.icon.trim(),
+      })),
     price: num(form.price),
     customColorPrice: num(form.customColorPrice),
     customColorPriceTwoWay: num(form.customColorPriceTwoWay),
@@ -761,7 +833,9 @@ export function ProductsPage() {
                         {row.image ? <CatalogThumb src={row.image} /> : null}
                         <div>
                           <strong>{row.name}</strong>
-                          <div className="muted">#{row.id}</div>
+                          <div className="muted">
+                            {row.subtitle ? `${row.subtitle} · ` : ''}#{row.id}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -769,12 +843,15 @@ export function ProductsPage() {
                       <code>{row.slug}</code>
                     </td>
                     <td>{row.model || '—'}</td>
-                    <td>{formatPrice(row.price)}</td>
+                    <td>{row.price > 0 ? formatPrice(row.price) : row.priceLabel || '—'}</td>
                     <td>{formatTypeStock(row)}</td>
                     <td>
                       <span className={`adm-status ${row.status ? 'on' : 'off'}`}>
                         {row.status ? 'Published' : 'Hidden'}
                       </span>
+                      {row.availability && row.availability !== 'available' ? (
+                        <div className="muted">{availabilityLabel(row.availability)}</div>
+                      ) : null}
                     </td>
                     {canWrite ? (
                       <td>
@@ -897,7 +974,72 @@ export function ProductsPage() {
                   </button>
                 </div>
               </label>
+              <label className="field">
+                <span>Subtitle</span>
+                <input
+                  value={form.subtitle}
+                  maxLength={120}
+                  onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+                  placeholder="e.g. Dual-Vault Tower"
+                />
+              </label>
+              <label className="field">
+                <span>Best for</span>
+                <input
+                  value={form.bestFor}
+                  maxLength={200}
+                  onChange={(e) => setForm({ ...form, bestFor: e.target.value })}
+                  placeholder="e.g. Large households / businesses"
+                />
+              </label>
+              <label className="field">
+                <span>Lockers</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  step={1}
+                  value={form.lockerCount}
+                  onChange={(e) => setForm({ ...form, lockerCount: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>Availability</span>
+                <select
+                  value={form.availability}
+                  onChange={(e) => setForm({ ...form, availability: e.target.value as Availability })}
+                >
+                  {AVAILABILITY_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Price label</span>
+                <input
+                  value={form.priceLabel}
+                  maxLength={120}
+                  onChange={(e) => setForm({ ...form, priceLabel: e.target.value })}
+                  placeholder="Price coming soon"
+                />
+              </label>
+              <label className="field">
+                <span>Menu order</span>
+                <input
+                  type="number"
+                  step={1}
+                  value={form.sortOrder}
+                  onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
+                  placeholder="1"
+                />
+              </label>
             </div>
+            <p className="product-form-hint">
+              The price label is shown on the website while the price is 0. Menu order sets the order of
+              products in the website menu and lists (lowest first).
+            </p>
             <label className="field">
               <span>Description</span>
               <textarea
@@ -1425,6 +1567,75 @@ export function ProductsPage() {
                       Remove
                     </button>
                   </div>
+                  <div className="product-repeat-row product-repeat-row-single">
+                    <input
+                      placeholder="Note, e.g. Included or Made to order"
+                      maxLength={120}
+                      value={row.note}
+                      onChange={(e) => {
+                        const next = [...form.colorImages];
+                        next[index] = { ...row, note: e.target.value };
+                        setForm({ ...form, colorImages: next });
+                      }}
+                    />
+                  </div>
+                  <div className="product-form-section-head">
+                    <span className="muted">Part colors (finish configurator)</span>
+                    <button
+                      type="button"
+                      className="secondary btn-compact"
+                      onClick={() => {
+                        const last = row.parts[row.parts.length - 1];
+                        tryAddRow(!last || Boolean(last.name.trim()), () => {
+                          const next = [...form.colorImages];
+                          next[index] = { ...row, parts: [...row.parts, { ...emptyPart, color: row.color }] };
+                          setForm({ ...form, colorImages: next });
+                        });
+                      }}
+                    >
+                      Add part
+                    </button>
+                  </div>
+                  {row.parts.map((part, partIndex) => {
+                    const setPart = (patch: Partial<ColorPartRow>) => {
+                      const parts = [...row.parts];
+                      parts[partIndex] = { ...part, ...patch };
+                      const next = [...form.colorImages];
+                      next[index] = { ...row, parts };
+                      setForm({ ...form, colorImages: next });
+                    };
+                    return (
+                      <div key={`color-${index}-part-${partIndex}`} className="product-repeat-row product-repeat-row-4">
+                        <input
+                          placeholder="Part, e.g. Body or Locker door"
+                          value={part.name}
+                          onChange={(e) => setPart({ name: e.target.value })}
+                        />
+                        <input
+                          type="color"
+                          aria-label="Part color"
+                          value={/^#[0-9a-f]{6}$/i.test(part.color) ? part.color : '#000000'}
+                          onChange={(e) => setPart({ color: e.target.value.toUpperCase() })}
+                        />
+                        <input
+                          placeholder="#232929"
+                          value={part.color}
+                          onChange={(e) => setPart({ color: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          className="secondary btn-compact"
+                          onClick={() => {
+                            const next = [...form.colorImages];
+                            next[index] = { ...row, parts: row.parts.filter((_, i) => i !== partIndex) };
+                            setForm({ ...form, colorImages: next });
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    );
+                  })}
                   <ProductImageField
                     label="Color image"
                     value={row.image}
@@ -1498,6 +1709,94 @@ export function ProductsPage() {
                   />
                 </div>
               ))
+            )}
+          </section>
+
+          <section className="product-form-section">
+            <div className="product-form-section-head">
+              <h3>Connected features</h3>
+              <button
+                type="button"
+                className="secondary btn-compact"
+                onClick={() => {
+                  const last = form.features[form.features.length - 1];
+                  tryAddRow(
+                    !last || Boolean(last.title.trim()),
+                    () => setForm((prev) => ({ ...prev, features: [...prev.features, { ...emptyFeature }] }))
+                  );
+                }}
+              >
+                Add feature
+              </button>
+            </div>
+            <p className="product-form-hint">App features shown on the product page, e.g. Notifications, Family Sharing, Live Preview.</p>
+            {form.features.length === 0 ? (
+              <p className="muted">No features yet.</p>
+            ) : (
+              form.features.map((row, index) => {
+                const setFeature = (patch: Partial<FeatureRow>) => {
+                  const next = [...form.features];
+                  next[index] = { ...row, ...patch };
+                  setForm({ ...form, features: next });
+                };
+                const move = (to: number) => {
+                  const next = [...form.features];
+                  const [item] = next.splice(index, 1);
+                  next.splice(to, 0, item);
+                  setForm({ ...form, features: next });
+                };
+                return (
+                  <div key={`feature-${index}`} className="product-faq-row">
+                    <div className="product-faq-fields">
+                      <input
+                        placeholder="Title"
+                        maxLength={120}
+                        value={row.title}
+                        onChange={(e) => setFeature({ title: e.target.value })}
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="Description"
+                        maxLength={1000}
+                        value={row.description}
+                        onChange={(e) => setFeature({ description: e.target.value })}
+                      />
+                      <input
+                        placeholder="Icon name or image path (optional)"
+                        value={row.icon}
+                        onChange={(e) => setFeature({ icon: e.target.value })}
+                      />
+                    </div>
+                    <div className="adm-row-actions">
+                      <button
+                        type="button"
+                        className="secondary btn-compact"
+                        disabled={index === 0}
+                        onClick={() => move(index - 1)}
+                        aria-label="Move up"
+                      >
+                        Up
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary btn-compact"
+                        disabled={index === form.features.length - 1}
+                        onClick={() => move(index + 1)}
+                        aria-label="Move down"
+                      >
+                        Down
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary btn-compact"
+                        onClick={() => setForm({ ...form, features: form.features.filter((_, i) => i !== index) })}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </section>
 

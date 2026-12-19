@@ -1,5 +1,6 @@
 import { US_STATE_CODES, isValidZip } from '@dropv-ops/shared';
 import { z } from 'zod';
+import { normalizeInstallationType, PRODUCT_INSTALLATION_TYPES } from '../Products/installationType';
 import { PAYMENT_TYPES } from '@dropv-ops/shared';
 
 function blankToUndefined(value: unknown) {
@@ -52,14 +53,8 @@ const installationTypeSchema = z.preprocess(
   z
     .string()
     .trim()
-    .transform((value) => {
-      const normalized = value.toLowerCase().replace(/[-_\s]/g, '');
-      if (normalized.includes('insert')) return 'wall_insert';
-      if (normalized.includes('floor')) return 'floor_standing';
-      if (normalized.includes('wall') || normalized.includes('onwall')) return 'wall_mounted';
-      return value;
-    })
-    .pipe(z.enum(['wall_mounted', 'floor_standing', 'wall_insert']))
+    .transform((value) => normalizeInstallationType(value) || value)
+    .pipe(z.enum(PRODUCT_INSTALLATION_TYPES))
     .optional()
 );
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { websiteSeoZod } from '../Website/website.seo';
+import { PRODUCT_AVAILABILITY, PRODUCT_INSTALLATION_TYPES } from './product.model';
 
 const pathSchema = z.string().trim().max(2000).optional().default('');
 const stringList = z.array(z.string().trim().min(1).max(300)).optional().default([]);
@@ -23,12 +24,28 @@ const faqSchema = z.object({
   answer: z.string().trim().max(4000).optional().default(''),
 });
 
+const colorPartSchema = z.object({
+  name: z.string().trim().max(120).optional().default(''),
+  color: z.string().trim().max(40).optional().default(''),
+});
+
 const colorImageSchema = z.object({
   name: z.string().trim().max(120).optional().default(''),
   key: z.string().trim().max(120).optional().default(''),
   image: pathSchema,
   color: z.string().trim().max(40).optional().default(''),
+  note: z.string().trim().max(120).optional().default(''),
+  parts: z.array(colorPartSchema).max(20).optional().default([]),
 });
+
+const featureSchema = z.object({
+  title: z.string().trim().max(120).optional().default(''),
+  description: z.string().trim().max(1000).optional().default(''),
+  icon: z.string().trim().max(2000).optional().default(''),
+});
+
+const availability = z.enum(PRODUCT_AVAILABILITY);
+const installationTypes = z.array(z.enum(PRODUCT_INSTALLATION_TYPES));
 
 const productBody = {
   id: z.number().int().positive().optional(),
@@ -37,6 +54,13 @@ const productBody = {
   descriptionKey: z.string().trim().max(120).optional().default(''),
   slug: z.string().trim().max(120).optional(),
   model: z.string().trim().max(80).optional().default(''),
+  subtitle: z.string().trim().max(120).optional().default(''),
+  bestFor: z.string().trim().max(200).optional().default(''),
+  lockerCount: z.number().int().min(0).max(50).optional().default(1),
+  availability: availability.optional().default('available'),
+  priceLabel: z.string().trim().max(120).optional().default(''),
+  sortOrder: z.number().int().optional().default(0),
+  features: z.array(featureSchema).optional().default([]),
   price: money,
   customColorPrice: money,
   customColorPriceTwoWay: money,
@@ -83,8 +107,7 @@ const productBody = {
   accessTypeBanners: z.record(z.string().trim().max(2000)).optional().default({}),
   accessTypes: z.array(colorImageSchema).optional().default([]),
   payments: z.array(z.string().trim().min(1).max(80)).optional().default(['depositPayment', 'cardPayment']),
-  installationTypes: z
-    .array(z.enum(['wall_mounted', 'floor_standing', 'wall_insert']))
+  installationTypes: installationTypes
     .optional()
     .default(['wall_mounted', 'floor_standing', 'wall_insert']),
   seo: websiteSeoZod.optional(),
@@ -103,6 +126,13 @@ export const updateProductSchema = z
     descriptionKey: z.string().trim().max(120).optional(),
     slug: z.string().trim().max(120).optional(),
     model: z.string().trim().max(80).optional(),
+    subtitle: z.string().trim().max(120).optional(),
+    bestFor: z.string().trim().max(200).optional(),
+    lockerCount: z.number().int().min(0).max(50).optional(),
+    availability: availability.optional(),
+    priceLabel: z.string().trim().max(120).optional(),
+    sortOrder: z.number().int().optional(),
+    features: z.array(featureSchema).optional(),
     price: z.number().min(0).finite().optional(),
     customColorPrice: z.number().min(0).finite().optional(),
     customColorPriceTwoWay: z.number().min(0).finite().optional(),
@@ -149,7 +179,7 @@ export const updateProductSchema = z
     accessTypeBanners: z.record(z.string().trim().max(2000)).optional(),
     accessTypes: z.array(colorImageSchema).optional(),
     payments: z.array(z.string().trim().min(1).max(80)).optional(),
-    installationTypes: z.array(z.enum(['wall_mounted', 'floor_standing', 'wall_insert'])).optional(),
+    installationTypes: installationTypes.optional(),
     seo: websiteSeoZod.optional(),
   })
   .refine((data) => !(data.showOneWay === false && data.showTwoWay === false), {

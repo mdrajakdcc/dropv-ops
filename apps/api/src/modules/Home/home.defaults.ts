@@ -1,132 +1,106 @@
+/**
+ * Home page content used when no home document exists yet.
+ * Matches the live dropv.com home page (Drop V1 / V2 / V3 launch).
+ */
 export const HOME_DEFAULTS = {
   status: true,
-  brochureUrl: '',
-  footerTagline: 'Revolutionizing package delivery with secure, convenient, and contactless solutions.',
+  footerTagline: 'Architectural smart parcel boxes for modern homes.',
   hero: {
-    title: 'dropV',
+    title: 'Drop it. Lock it. Done.',
     subtitle:
-      'A smart box at your doorstep receives your parcels on your behalf, using the latest technology and the highest security standards.',
-    badges: ['Security', 'Live Stream', 'App Control'],
-    ctaLabel: 'Buy Now',
-    ctaUrl: '/products',
+      'Architectural smart parcel vaults. Three steel-built smart vaults that accept every delivery and keep it locked until you get home.',
+    badges: ['Porch-pirate proof', 'Instant alerts', 'IP65 weatherproof'],
+    ctaLabel: 'Explore Drop V2',
+    ctaUrl: '/products/drop-v2',
+    secondaryCtaLabel: 'Compare all three',
+    secondaryCtaUrl: '/products',
     image: '',
     videoUrl: '',
   },
-  whatIs: {
-    title: 'What is dropV?',
+  stats: [
+    { label: 'Weather rating', value: 'IP65' },
+    { label: 'Vault capacity', value: '390 L' },
+    { label: 'Touchscreen', value: '7.0 in' },
+  ],
+  compare: {
+    title: 'Compare V1, V2 & V3',
     body: '',
-    image: '',
-    videoUrl: '',
+    productSlugs: ['drop-v1', 'drop-v2', 'drop-v3'],
+    specKeys: [
+      'Height × Width × Depth',
+      'Capacity',
+      'Material',
+      'Network',
+      'Touchscreen',
+      'Operating voltage',
+      'Power consumption',
+    ],
+  },
+  lookbook: {
+    title: 'Entryway lookbook',
+    items: [
+      { title: 'Drop V1 · Cedar entry', image: '/brand/drop-v1-cedar-entry.jpg', productSlug: 'drop-v1' },
+      { title: 'Drop V3 · Concrete entry', image: '/brand/drop-v3-concrete-entry.jpg', productSlug: 'drop-v3' },
+      { title: 'Drop V2 · Brick entry', image: '/brand/drop-v2-brick-entry.jpg', productSlug: 'drop-v2' },
+    ],
+  },
+  fitGuide: {
+    title: 'Will it fit your entry?',
+    body: 'Check the height and width against your entryway before you reserve.',
+    items: [
+      { productSlug: 'drop-v1', label: 'Height', value: '74.8 in' },
+      { productSlug: 'drop-v1', label: 'Width', value: '39.4 in' },
+      { productSlug: 'drop-v2', label: 'Height', value: '42.5 in' },
+      { productSlug: 'drop-v2', label: 'Width', value: '31.1 in' },
+      { productSlug: 'drop-v3', label: 'Height', value: '42.5 in' },
+      { productSlug: 'drop-v3', label: 'Width', value: '27.6 in' },
+    ],
   },
   howItWorks: {
-    title: 'How It Works?',
+    title: 'How it works',
     items: [
       {
-        title: 'App Control',
-        description: 'Open any door remotely when the delivery driver arrives. Get instant access alerts.',
+        title: 'Courier Drops Off',
+        description: 'The courier opens the vault with a valid code, PIN or a scan of the parcel label.',
         image: '',
       },
       {
-        title: 'Courier Delivery',
-        description: 'Send the driver a secure OTP and location. Get notified the moment it’s used.',
+        title: 'Package Locks In',
+        description: 'The door closes and the electronic lock secures your parcel inside the steel vault.',
         image: '',
       },
       {
-        title: 'Tracking Match',
-        description: 'Register your tracking number — the door auto-opens when the driver scans the label.',
-        image: '',
-      },
-      {
-        title: 'Scheduled PIN',
-        description: 'Set a recurring PIN for drivers. Get notified every time a delivery is made.',
+        title: 'You Get Notified',
+        description: 'You get an instant alert in the DropV app, with a live preview from the built-in camera.',
         image: '',
       },
     ],
   },
-  reels: {
-    title: 'Instagram',
-    items: [] as { url: string; image: string }[],
+  faq: {
+    title: 'Good to know.',
+    body: 'More questions?',
+    ctaLabel: 'Talk to our team',
+    ctaUrl: '/contact',
+    items: [
+      {
+        question: 'What is DropV?',
+        answer:
+          'DropV is a secure package-protection system for homes and businesses. It gives couriers a locked place to leave deliveries, helping protect them from theft, weather, and missed handoffs.',
+      },
+    ],
   },
-  comparison: {
-    title: 'The difference between yesterday and today',
-    beforeTitle: 'Life before dropV',
-    afterTitle: 'Life with dropV',
-    beforeItems: [] as string[],
-    afterItems: [] as string[],
-    beforeImage: '',
-    afterImage: '',
-  },
-  highlights: [
-    {
-      title: 'Control at your fingertips',
-      body: 'Track all your shipments in one place with our intuitive mobile app. Get real-time updates and manage delivery preferences with ease.',
-      bullets: [
-        'Real-time notifications',
-        'Manage multiple deliveries at once',
-        'Share access with family members',
-      ],
-      image: '',
-    },
-    {
-      title: 'Secure Package Storage',
-      body: 'Our smart delivery boxes ensure your packages remain safe and secure until you’re ready to collect them.',
-      bullets: [
-        'Tamper-proof design with advanced security features',
-        'Weather-resistant construction protects your deliveries',
-        'Multiple compartment sizes for various package types',
-      ],
-      image: '',
-    },
-    {
-      title: 'Seamless Delivery Process',
-      body: 'Our delivery process is designed to be simple and efficient, ensuring your packages are delivered securely every time.',
-      bullets: [
-        'Couriers have secure, one-time access codes',
-        'Temperature-controlled compartments for sensitive items Soon!',
-        'Contactless delivery for your safety and convenience',
-        'Real-time notifications',
-      ],
-      image: '',
-    },
-  ],
   app: {
-    title: 'Powerful App',
-    body: 'Control everything from our feature-rich mobile app, designed for a seamless user experience.',
+    title: 'Live in the DropV app',
+    body: 'Control every vault from your phone.',
+    image: '/brand/v1-cabinet.webp',
+    badges: ['Porch-pirate proof', 'Instant alerts', 'IP65 weatherproof'],
     items: [
-      {
-        title: 'Mobile Application Control',
-        description: 'Enable control via the dropV Box app',
-        image: '',
-      },
-      {
-        title: 'Livestream Capability',
-        description: 'Real-time video streaming for remote monitoring',
-        image: '',
-      },
-      {
-        title: 'Realtime Notifications',
-        description: 'Instant alerts for package deliveries and updates',
-        image: '',
-      },
-      {
-        title: 'Offline Mode',
-        description: 'Core functionality without internet',
-        image: '',
-      },
-      {
-        title: 'Package Scanning',
-        description: 'Integrated scanning for package tracking',
-        image: '',
-      },
-      {
-        title: 'Device Sharing',
-        description: 'Share access with family members',
-        image: '',
-      },
+      { title: 'Notifications', description: 'Instant alerts for every delivery.', image: '' },
+      { title: 'Family Sharing', description: 'Share access with the people you live with.', image: '' },
+      { title: 'Ownership Transfer', description: 'Hand the box over to a new owner.', image: '' },
+      { title: 'Box Control', description: 'Open and lock the box from the mobile app.', image: '' },
+      { title: 'Live Preview', description: 'Stream the built-in camera in real time.', image: '' },
+      { title: 'Offline OTP', description: 'One-time codes keep working without internet.', image: '' },
     ],
-  },
-  eventsIntro: {
-    title: 'Events & Exhibitions',
-    body: "Stay updated with dropV Box's presence at major industry events and exhibitions.",
   },
 };

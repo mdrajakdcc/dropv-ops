@@ -22,6 +22,8 @@ type FormRow = {
   name: string;
   email: string;
   phone?: string;
+  subject?: string;
+  productSlug?: string;
   message: string;
   createdAt?: string;
   leadId?: LeadRef | string | null;
@@ -96,6 +98,8 @@ export function ContactFormsPage() {
         row.name.toLowerCase().includes(q) ||
         row.email.toLowerCase().includes(q) ||
         (row.phone || '').toLowerCase().includes(q) ||
+        (row.subject || '').toLowerCase().includes(q) ||
+        (row.productSlug || '').toLowerCase().includes(q) ||
         (row.message || '').toLowerCase().includes(q)
     );
   }, [items, query]);
@@ -131,7 +135,7 @@ export function ContactFormsPage() {
       <header className="adm-header">
         <div>
           <p className="adm-eyebrow">Website</p>
-          <h1 className="adm-title">Contact Form</h1>
+          <h1 className="adm-title">Contact Messages</h1>
         </div>
         <div className="adm-header-actions">
           <button type="button" className="secondary btn-compact" onClick={() => load()} disabled={loading}>
@@ -151,7 +155,7 @@ export function ContactFormsPage() {
           <div className="adm-toolbar">
             <input
               className="adm-search"
-              placeholder="Search name, email, phone, or message…"
+              placeholder="Search name, email, phone, subject, product or message…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search contact forms"
@@ -160,7 +164,7 @@ export function ContactFormsPage() {
         </div>
 
         {loading ? (
-          <SkeletonRows rows={8} cols={5} />
+          <SkeletonRows rows={8} cols={7} />
         ) : rows.length === 0 ? (
           <EmptyState title="No submissions" body="Website contact form messages will appear here." />
         ) : (
@@ -169,6 +173,9 @@ export function ContactFormsPage() {
               <thead>
                 <tr>
                   <th>Name</th>
+                  <th>Phone</th>
+                  <th>Subject</th>
+                  <th>Product</th>
                   <th>Message</th>
                   <th>Submitted</th>
                   <th>Lead</th>
@@ -186,10 +193,12 @@ export function ContactFormsPage() {
                           <div className="adm-user-cell-meta">
                             <strong>{row.name}</strong>
                             <span>{row.email}</span>
-                            {row.phone ? <span>{row.phone}</span> : null}
                           </div>
                         </div>
                       </td>
+                      <td>{row.phone || <span className="muted">—</span>}</td>
+                      <td>{row.subject || <span className="muted">—</span>}</td>
+                      <td>{row.productSlug || <span className="muted">—</span>}</td>
                       <td className="leads-notes-cell">
                         <span className="leads-notes-text" title={row.message}>
                           {row.message}
@@ -256,6 +265,10 @@ export function ContactFormsPage() {
             <p className="muted">
               {[viewing.email, viewing.phone].filter(Boolean).join(' · ')}
               {viewing.createdAt ? ` · ${formatWhen(viewing.createdAt)}` : ''}
+            </p>
+            <p className="muted" style={{ margin: 0 }}>
+              Phone: {viewing.phone || '—'} · Subject: {viewing.subject || '—'} · Product:{' '}
+              {viewing.productSlug || '—'}
             </p>
             <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{viewing.message}</p>
             <div className="row" style={{ justifyContent: 'flex-end' }}>

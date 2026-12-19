@@ -8,6 +8,7 @@ import { asyncHandler } from './core/middlewares/asyncHandler';
 import { logger } from './core/logger';
 import { handleStripeWebhookEvent } from './modules/Integrations/stripePayment.service';
 import routes from './routes';
+import websiteRoutes from './modules/Website/website.routes';
 import { redirectShortLink } from './modules/ShortLinks/shortLink.redirect';
 
 const app = express();
@@ -46,6 +47,8 @@ app.get('/health', (_req, res) => {
 app.get('/s/:code', asyncHandler(redirectShortLink));
 
 app.use('/api/v1', routes);
+// dropv.com calls the website API without the version prefix (https://api.dropv.com/api/website/...).
+app.use('/api/website', websiteRoutes);
 app.use(errorHandler);
 
 export { app, logger };

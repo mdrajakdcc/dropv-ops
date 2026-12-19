@@ -38,6 +38,12 @@ import { sendWebsiteOrderInvoice } from './website.invoice.service';
 import { recomputeJobTotals, taxRateForState } from '../Tax/salesTax';
 import { sendCustomerEmail } from '../Email/email.service';
 import { activePromoProductsQuery, normalizePromoCode, promoUnitDiscount } from './website.promo';
+import {
+  INSTALLATION_TYPE_LABELS,
+  isInsertInstallation,
+  normalizeInstallationType,
+  type ProductInstallationType,
+} from '../Products/installationType';
 import ralColorsJson from '../../data/ral-colors.json';
 
 const DEFAULT_RAL = 'RAL9005';
@@ -48,7 +54,7 @@ type RalJsonEntry = { code: string; name: string; hex: string };
 const RAL_ENTRIES = Object.values(ralColorsJson as Record<string, RalJsonEntry>);
 
 type OrderItemKind = 'product' | 'accessory' | 'civil_work' | 'custom_color';
-type InstallationType = 'wall_mounted' | 'floor_standing' | 'wall_insert';
+type InstallationType = ProductInstallationType;
 type CivilWorkChoice = 'own' | 'company_team';
 
 type ResolvedLine = {
@@ -587,13 +593,7 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
   const installationType =
     input.installationType ||
     configuration?.installationType ||
-    (String(configuration?.installType || '').toLowerCase().includes('insert')
-      ? 'wall_insert'
-      : String(configuration?.installType || '').toLowerCase().includes('floor')
-        ? 'floor_standing'
-        : String(configuration?.installType || '').toLowerCase().includes('wall')
-          ? 'wall_mounted'
-          : undefined);
+    normalizeInstallationType(configuration?.installType);
   const paintType = input.paintType || configuration?.paintType || 'matt';
   const productRow = (input.items || []).find((row) => lineKind(row) === 'product') as
     | { customColorPrice?: number; civilWorkPrice?: number; price?: number; unitPrice?: number }
@@ -671,8 +671,8 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
       const lineInstall =
         row.installationType ||
         installationType ||
-        (String(row.installType || row.metadata?.installType || '').toLowerCase().includes('insert')
-          ? 'wall_insert'
+        (isInsertInstallation(normalizeInstallationType(row.installType || row.metadata?.installType))
+          ? normalizeInstallationType(row.installType || row.metadata?.installType)
           : undefined);
       const accessType = resolveAccessType({
         row,
@@ -733,9 +733,9 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
 
   const resolvedInstall =
     installationType || lines.find((line) => line.kind === 'product')?.installationType;
-  if (resolvedInstall === 'wall_insert') {
+  if (resolvedInstall && isInsertInstallation(resolvedInstall)) {
     for (const line of lines) {
-      if (line.kind === 'product' && !line.installationType) line.installationType = 'wall_insert';
+      if (line.kind === 'product' && !line.installationType) line.installationType = resolvedInstall;
     }
   }
   const hasProductLine = lines.some((line) => line.kind === 'product');
@@ -802,13 +802,7 @@ function lineSummary(lines: ResolvedLine[]): string {
               : line.name;
       const variant = [
         line.accessType === 'twoWay' ? 'two-way' : line.accessType === 'oneWay' ? 'one-way' : '',
-        line.installationType === 'floor_standing'
-          ? 'floor standing'
-          : line.installationType === 'wall_insert'
-            ? 'wall insert'
-            : line.installationType === 'wall_mounted'
-              ? 'wall mounted'
-              : '',
+        line.installationType ? INSTALLATION_TYPE_LABELS[line.installationType] || '' : '',
         line.customColor ? 'custom color' : '',
         line.boxColorRal && line.doorColorRal
           ? `${line.boxColorRal} / ${line.doorColorRal}`

@@ -11,12 +11,38 @@ export interface IProductFaq {
   answer: string;
 }
 
+export interface IProductColorPart {
+  name: string;
+  color: string;
+}
+
 export interface IProductColorImage {
   name: string;
   key: string;
   image: string;
   color: string;
+  /** Short label next to the finish, e.g. "Included" or "Made to order". */
+  note: string;
+  /** Per-part colours for the finish configurator, e.g. Body / Locker door. */
+  parts: IProductColorPart[];
 }
+
+export interface IProductFeature {
+  title: string;
+  description: string;
+  icon: string;
+}
+
+export const PRODUCT_AVAILABILITY = ['available', 'pre_order', 'coming_soon', 'sold_out'] as const;
+export type ProductAvailability = (typeof PRODUCT_AVAILABILITY)[number];
+
+export const PRODUCT_INSTALLATION_TYPES = [
+  'wall_mounted',
+  'floor_standing',
+  'wall_insert',
+  'ground_insert',
+] as const;
+export type ProductInstallationType = (typeof PRODUCT_INSTALLATION_TYPES)[number];
 
 export const PRODUCT_PROMO_TYPES = ['percent', 'amount'] as const;
 export type ProductPromoType = (typeof PRODUCT_PROMO_TYPES)[number];
@@ -29,6 +55,17 @@ export interface IProduct extends Omit<Document, 'id' | 'model'> {
   descriptionKey: string;
   slug: string;
   model: string;
+  /** Short product type shown under the name, e.g. "Dual-Vault Tower". */
+  subtitle: string;
+  /** Who the product suits, e.g. "Large households / businesses". */
+  bestFor: string;
+  lockerCount: number;
+  availability: ProductAvailability;
+  /** Shown instead of a price while it is 0, e.g. "Price coming soon". */
+  priceLabel: string;
+  sortOrder: number;
+  /** Connected-app features (Notifications, Family Sharing, ...). */
+  features: IProductFeature[];
   price: number;
   customColorPrice: number;
   customColorPriceTwoWay: number;
@@ -76,7 +113,7 @@ export interface IProduct extends Omit<Document, 'id' | 'model'> {
   accessTypeBanners: Record<string, string>;
   accessTypes: IProductColorImage[];
   payments: string[];
-  installationTypes: string[];
+  installationTypes: ProductInstallationType[];
   seo: WebsiteSeo;
   createdAt: Date;
   updatedAt: Date;
@@ -98,12 +135,31 @@ const FaqSchema = new Schema<IProductFaq>(
   { _id: false }
 );
 
+const ColorPartSchema = new Schema<IProductColorPart>(
+  {
+    name: { type: String, default: '', trim: true },
+    color: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
 const ColorImageSchema = new Schema<IProductColorImage>(
   {
     name: { type: String, default: '', trim: true },
     key: { type: String, default: '', trim: true },
     image: { type: String, default: '', trim: true },
     color: { type: String, default: '', trim: true },
+    note: { type: String, default: '', trim: true },
+    parts: { type: [ColorPartSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const FeatureSchema = new Schema<IProductFeature>(
+  {
+    title: { type: String, default: '', trim: true },
+    description: { type: String, default: '', trim: true },
+    icon: { type: String, default: '', trim: true },
   },
   { _id: false }
 );
@@ -116,6 +172,13 @@ const ProductSchema = new Schema<IProduct>(
     descriptionKey: { type: String, default: '', trim: true },
     slug: { type: String, required: true, trim: true },
     model: { type: String, default: '', trim: true },
+    subtitle: { type: String, default: '', trim: true },
+    bestFor: { type: String, default: '', trim: true },
+    lockerCount: { type: Number, default: 1, min: 0 },
+    availability: { type: String, enum: PRODUCT_AVAILABILITY, default: 'available' },
+    priceLabel: { type: String, default: '', trim: true },
+    sortOrder: { type: Number, default: 0 },
+    features: { type: [FeatureSchema], default: [] },
     price: { type: Number, default: 0, min: 0 },
     customColorPrice: { type: Number, default: 0, min: 0 },
     customColorPriceTwoWay: { type: Number, default: 0, min: 0 },
@@ -162,7 +225,10 @@ const ProductSchema = new Schema<IProduct>(
     accessTypeBanners: { type: Schema.Types.Mixed, default: {} },
     accessTypes: { type: [ColorImageSchema], default: [] },
     payments: { type: [String], default: ['depositPayment', 'cardPayment'] },
-    installationTypes: { type: [String], default: ['wall_mounted', 'floor_standing', 'wall_insert'] },
+    installationTypes: {
+      type: [{ type: String, enum: PRODUCT_INSTALLATION_TYPES }],
+      default: ['wall_mounted', 'floor_standing', 'wall_insert'],
+    },
     seo: { type: websiteSeoMongooseSchema, default: () => ({}) },
   },
   { timestamps: true, id: false }

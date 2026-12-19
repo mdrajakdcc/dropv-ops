@@ -12,21 +12,33 @@ const cardSchema = z.object({
   image: pathSchema,
 });
 
-const reelSchema = z.object({
-  url: z.string().trim().max(2000).optional().default(''),
-  image: pathSchema,
+
+const statSchema = z.object({
+  label: z.string().trim().max(120).optional().default(''),
+  value: z.string().trim().max(120).optional().default(''),
 });
 
-const highlightSchema = z.object({
+const lookbookSchema = z.object({
   title: z.string().trim().max(200).optional().default(''),
-  body: longText,
-  bullets: stringList,
   image: pathSchema,
+  productSlug: z.string().trim().max(120).optional().default(''),
 });
+
+const fitSchema = z.object({
+  productSlug: z.string().trim().max(120).optional().default(''),
+  label: z.string().trim().max(120).optional().default(''),
+  value: z.string().trim().max(120).optional().default(''),
+});
+
+const faqItemSchema = z.object({
+  question: z.string().trim().max(400).optional().default(''),
+  answer: z.string().trim().max(4000).optional().default(''),
+});
+
+const slugList = z.array(z.string().trim().min(1).max(120)).max(20);
 
 export const updateHomeSchema = z.object({
   status: z.boolean().optional(),
-  brochureUrl: pathSchema.optional(),
   footerTagline: text.optional(),
   hero: z
     .object({
@@ -35,16 +47,32 @@ export const updateHomeSchema = z.object({
       badges: stringList.optional(),
       ctaLabel: z.string().trim().max(80).optional(),
       ctaUrl: pathSchema.optional(),
+      secondaryCtaLabel: z.string().trim().max(80).optional(),
+      secondaryCtaUrl: pathSchema.optional(),
       image: pathSchema.optional(),
       videoUrl: pathSchema.optional(),
     })
     .optional(),
-  whatIs: z
+  stats: z.array(statSchema).max(20).optional(),
+  compare: z
     .object({
       title: z.string().trim().max(200).optional(),
       body: longText.optional(),
-      image: pathSchema.optional(),
-      videoUrl: pathSchema.optional(),
+      productSlugs: slugList.optional(),
+      specKeys: z.array(z.string().trim().min(1).max(120)).max(50).optional(),
+    })
+    .optional(),
+  lookbook: z
+    .object({
+      title: z.string().trim().max(200).optional(),
+      items: z.array(lookbookSchema).max(50).optional(),
+    })
+    .optional(),
+  fitGuide: z
+    .object({
+      title: z.string().trim().max(200).optional(),
+      body: longText.optional(),
+      items: z.array(fitSchema).max(50).optional(),
     })
     .optional(),
   howItWorks: z
@@ -53,35 +81,22 @@ export const updateHomeSchema = z.object({
       items: z.array(cardSchema).optional(),
     })
     .optional(),
-  reels: z
+  faq: z
     .object({
       title: z.string().trim().max(200).optional(),
-      items: z.array(reelSchema).optional(),
+      body: longText.optional(),
+      ctaLabel: z.string().trim().max(80).optional(),
+      ctaUrl: pathSchema.optional(),
+      items: z.array(faqItemSchema).max(100).optional(),
     })
     .optional(),
-  comparison: z
-    .object({
-      title: z.string().trim().max(200).optional(),
-      beforeTitle: z.string().trim().max(200).optional(),
-      afterTitle: z.string().trim().max(200).optional(),
-      beforeItems: stringList.optional(),
-      afterItems: stringList.optional(),
-      beforeImage: pathSchema.optional(),
-      afterImage: pathSchema.optional(),
-    })
-    .optional(),
-  highlights: z.array(highlightSchema).optional(),
   app: z
     .object({
       title: z.string().trim().max(200).optional(),
       body: longText.optional(),
+      image: pathSchema.optional(),
+      badges: stringList.optional(),
       items: z.array(cardSchema).optional(),
-    })
-    .optional(),
-  eventsIntro: z
-    .object({
-      title: z.string().trim().max(200).optional(),
-      body: longText.optional(),
     })
     .optional(),
   seo: websiteSeoZod.optional(),

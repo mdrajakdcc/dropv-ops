@@ -89,6 +89,21 @@ export function toWebsiteProduct(item: IProduct) {
     descriptionKey: item.descriptionKey || '',
     slug: item.slug,
     model: item.model || '',
+    subtitle: item.subtitle || '',
+    bestFor: item.bestFor || '',
+    lockerCount: item.lockerCount ?? 1,
+    availability: item.availability || 'available',
+    priceLabel: item.priceLabel || '',
+    /** True while the website should show priceLabel instead of a number. */
+    priceHidden: !(item.price > 0),
+    sortOrder: item.sortOrder || 0,
+    features: (item.features || [])
+      .map((row) => ({
+        title: row.title || '',
+        description: row.description || '',
+        icon: row.icon || '',
+      }))
+      .filter((row) => row.title),
     price: item.price || 0,
     customColorPrice: item.customColorPrice || 0,
     customColorPriceTwoWay: item.customColorPriceTwoWay || 0,
@@ -142,6 +157,8 @@ export function toWebsiteProduct(item: IProduct) {
       key: row.key || '',
       image: row.image || '',
       color: row.color || '',
+      note: row.note || '',
+      parts: (row.parts || []).map((part) => ({ name: part.name || '', color: part.color || '' })),
     })),
     accessTypeBanners,
     accessTypes: accessTypes.map((row) => ({
@@ -149,6 +166,7 @@ export function toWebsiteProduct(item: IProduct) {
       key: row.key || '',
       image: row.image || '',
       color: row.color || '',
+      note: row.note || '',
     })),
     payments: item.payments?.length ? item.payments : ['depositPayment', 'cardPayment'],
     installationTypes: item.installationTypes?.length

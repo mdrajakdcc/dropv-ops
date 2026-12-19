@@ -1,5 +1,6 @@
 import { HttpException } from '../../core/error-handlers/httpException';
 import { Product, type IProduct, type ProductPromoType } from '../Products/product.model';
+import { isInsertInstallation } from '../Products/installationType';
 
 /** One product's settings for a code; the same code can be set on several products. */
 export type WebsitePromoRule = {
@@ -7,7 +8,7 @@ export type WebsitePromoRule = {
   type: ProductPromoType;
   /** Off the product price; always 0 for a free-installation promo. */
   value: number;
-  /** Waives the Wall Insert civil work (installation) fee, and nothing else, for this product. */
+  /** Waives the insert (wall or ground) civil work fee, and nothing else, for this product. */
   freeInstallation: boolean;
 };
 
@@ -51,12 +52,12 @@ export type PromoError = 'invalid_promo_code' | 'promo_requires_wall_insert';
 const PROMO_ERROR_MESSAGES: Record<PromoError, string> = {
   invalid_promo_code: 'This promo code is not valid for the items in your cart',
   promo_requires_wall_insert:
-    'This promo code is only for Wall Insert with dropV team installation',
+    'This promo code is only for Wall Insert or Ground Insert with dropV team installation',
 };
 
-/** Free installation waives the Wall Insert civil work fee, so the product must be set up that way. */
+/** Free installation waives the insert (wall or ground) civil work fee, so the product must be set up that way. */
 export function qualifiesForFreeInstallation(row: Pick<PromoCartProduct, 'installationType' | 'civilWork'>) {
-  return row.installationType === 'wall_insert' && row.civilWork === 'company_team';
+  return isInsertInstallation(row.installationType) && row.civilWork === 'company_team';
 }
 
 /** Products whose promo settings make this code usable on the website. */

@@ -5,6 +5,8 @@ export interface IWebsiteContactForm extends Document {
   name: string;
   email: string;
   phone: string;
+  subject: string;
+  productSlug: string;
   message: string;
   leadId?: mongoose.Types.ObjectId | null;
   createdAt: Date;
@@ -14,7 +16,9 @@ const WebsiteContactFormSchema = new Schema<IWebsiteContactForm>(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
-    phone: { type: String, required: true, trim: true },
+    phone: { type: String, default: '', trim: true },
+    subject: { type: String, default: '', trim: true },
+    productSlug: { type: String, default: '', trim: true },
     message: { type: String, required: true, trim: true },
     leadId: { type: Schema.Types.ObjectId, ref: 'Lead', default: null },
   },

@@ -46,6 +46,9 @@ const links: NavEntry[] = [
   { to: '/reports', label: 'Reports', perm: ['dashboard:read', 'jobs:read', 'jobs:export'] },
   { to: '/tickets', label: 'Tickets', perm: ['tickets:read', 'tickets:manage'] },
   {
+    // Same order as the dropv.com menu: Home, Products, Subscriptions, Contact Us, then the footer legal links.
+    // Accessories are not on dropv.com, so they are left out of the menu; the page still opens at /accessories
+    // because manual orders can sell them.
     label: 'Website',
     adminOnly: true,
     children: [
@@ -60,34 +63,19 @@ const links: NavEntry[] = [
         perm: ['products:read', 'products:manage', 'catalog:read', 'catalog:manage'],
       },
       {
-        to: '/accessories',
-        label: 'Accessories',
-        adminOnly: true,
-      },
-      {
         to: '/subscriptions',
         label: 'Subscriptions',
         adminOnly: true,
       },
       {
-        to: '/blogs',
-        label: 'Blogs',
-        adminOnly: true,
-      },
-      {
-        to: '/events',
-        label: 'Events',
-        adminOnly: true,
-      },
-      {
         to: '/contact',
-        label: 'Contact Information',
+        label: 'Contact Us',
         adminOnly: true,
         end: true,
       },
       {
         to: '/contact-forms',
-        label: 'Contact Form',
+        label: 'Contact Messages',
         adminOnly: true,
       },
       {

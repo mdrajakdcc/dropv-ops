@@ -37,10 +37,18 @@ function findRal(catalog: RalCatalogItem[], code?: string | null) {
   );
 }
 
+const INSTALLATION_LABEL: Record<string, string> = {
+  floor_standing: 'Floor Standing',
+  wall_mounted: 'Wall Mount',
+  wall_insert: 'Wall Insert',
+  ground_insert: 'Ground Insert',
+};
+
 function lineDetail(item: any) {
   const parts = [
     KIND_LABEL[item.kind] || 'Item',
     item.accessType === 'twoWay' ? 'Two-way' : item.accessType === 'oneWay' ? 'One-way' : null,
+    INSTALLATION_LABEL[item.installationType] || null,
     item.customColor ? 'Custom color' : null,
   ].filter(Boolean);
   return parts.join(' · ');
@@ -66,6 +74,7 @@ export function JobProductPayment({
       : productLine?.accessType === 'oneWay'
         ? 'One-way'
         : null;
+  const installationLabel = INSTALLATION_LABEL[productLine?.installationType] || null;
   const headline = productLine?.name || job?.boxTypeCode || 'Product';
   const boxType = job?.boxTypeCode ? String(job.boxTypeCode) : '';
 
@@ -256,6 +265,12 @@ export function JobProductPayment({
             <div>
               <dt>Access</dt>
               <dd>{accessLabel}</dd>
+            </div>
+          ) : null}
+          {installationLabel ? (
+            <div>
+              <dt>Installation</dt>
+              <dd>{installationLabel}</dd>
             </div>
           ) : null}
           {paintFinish ? (

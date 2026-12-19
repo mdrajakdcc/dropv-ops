@@ -7,23 +7,32 @@ export type HomeCard = {
   image: string;
 };
 
-export type HomeReel = {
-  url: string;
-  image: string;
+export type HomeStat = {
+  label: string;
+  value: string;
 };
 
-export type HomeHighlight = {
+export type HomeLookbookItem = {
   title: string;
-  body: string;
-  bullets: string[];
   image: string;
+  productSlug: string;
 };
+
+export type HomeFitItem = {
+  productSlug: string;
+  label: string;
+  value: string;
+};
+
+export interface HomeFaq {
+  question: string;
+  answer: string;
+}
 
 export interface IHome extends Document {
   _id: mongoose.Types.ObjectId;
   key: string;
   status: boolean;
-  brochureUrl: string;
   footerTagline: string;
   hero: {
     title: string;
@@ -31,41 +40,48 @@ export interface IHome extends Document {
     badges: string[];
     ctaLabel: string;
     ctaUrl: string;
+    secondaryCtaLabel: string;
+    secondaryCtaUrl: string;
     image: string;
     videoUrl: string;
   };
-  whatIs: {
+  /** Spec callouts, e.g. Weather rating / IP65. */
+  stats: HomeStat[];
+  /** "Compare V1, V2 & V3": the table is built from these products' specifications. */
+  compare: {
     title: string;
     body: string;
-    image: string;
-    videoUrl: string;
+    productSlugs: string[];
+    /** Specification keys to show, in order. Empty = every key found. */
+    specKeys: string[];
+  };
+  lookbook: {
+    title: string;
+    items: HomeLookbookItem[];
+  };
+  fitGuide: {
+    title: string;
+    body: string;
+    items: HomeFitItem[];
   };
   howItWorks: {
     title: string;
     items: HomeCard[];
   };
-  reels: {
+  /** "Good to know" FAQ list on the home page. */
+  faq: {
     title: string;
-    items: HomeReel[];
+    body: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    items: HomeFaq[];
   };
-  comparison: {
-    title: string;
-    beforeTitle: string;
-    afterTitle: string;
-    beforeItems: string[];
-    afterItems: string[];
-    beforeImage: string;
-    afterImage: string;
-  };
-  highlights: HomeHighlight[];
   app: {
     title: string;
     body: string;
+    image: string;
+    badges: string[];
     items: HomeCard[];
-  };
-  eventsIntro: {
-    title: string;
-    body: string;
   };
   seo: WebsiteSeo;
   createdAt: Date;
@@ -81,20 +97,36 @@ const cardSchema = new Schema(
   { _id: false }
 );
 
-const reelSchema = new Schema(
+const statSchema = new Schema(
   {
-    url: { type: String, default: '', trim: true },
-    image: { type: String, default: '', trim: true },
+    label: { type: String, default: '', trim: true },
+    value: { type: String, default: '', trim: true },
   },
   { _id: false }
 );
 
-const highlightSchema = new Schema(
+const lookbookSchema = new Schema(
   {
     title: { type: String, default: '', trim: true },
-    body: { type: String, default: '', trim: true },
-    bullets: { type: [String], default: [] },
     image: { type: String, default: '', trim: true },
+    productSlug: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
+const fitSchema = new Schema(
+  {
+    productSlug: { type: String, default: '', trim: true },
+    label: { type: String, default: '', trim: true },
+    value: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
+const faqSchema = new Schema(
+  {
+    question: { type: String, default: '', trim: true },
+    answer: { type: String, default: '', trim: true },
   },
   { _id: false }
 );
@@ -103,7 +135,6 @@ const HomeSchema = new Schema<IHome>(
   {
     key: { type: String, required: true, trim: true, default: 'website' },
     status: { type: Boolean, default: true },
-    brochureUrl: { type: String, default: '', trim: true },
     footerTagline: { type: String, default: '', trim: true },
     hero: {
       title: { type: String, default: '', trim: true },
@@ -111,41 +142,44 @@ const HomeSchema = new Schema<IHome>(
       badges: { type: [String], default: [] },
       ctaLabel: { type: String, default: '', trim: true },
       ctaUrl: { type: String, default: '', trim: true },
+      secondaryCtaLabel: { type: String, default: '', trim: true },
+      secondaryCtaUrl: { type: String, default: '', trim: true },
       image: { type: String, default: '', trim: true },
       videoUrl: { type: String, default: '', trim: true },
     },
-    whatIs: {
+    stats: { type: [statSchema], default: [] },
+    compare: {
       title: { type: String, default: '', trim: true },
       body: { type: String, default: '', trim: true },
-      image: { type: String, default: '', trim: true },
-      videoUrl: { type: String, default: '', trim: true },
+      productSlugs: { type: [String], default: [] },
+      specKeys: { type: [String], default: [] },
+    },
+    lookbook: {
+      title: { type: String, default: '', trim: true },
+      items: { type: [lookbookSchema], default: [] },
+    },
+    fitGuide: {
+      title: { type: String, default: '', trim: true },
+      body: { type: String, default: '', trim: true },
+      items: { type: [fitSchema], default: [] },
     },
     howItWorks: {
       title: { type: String, default: '', trim: true },
       items: { type: [cardSchema], default: [] },
     },
-    reels: {
+    faq: {
       title: { type: String, default: '', trim: true },
-      items: { type: [reelSchema], default: [] },
+      body: { type: String, default: '', trim: true },
+      ctaLabel: { type: String, default: '', trim: true },
+      ctaUrl: { type: String, default: '', trim: true },
+      items: { type: [faqSchema], default: [] },
     },
-    comparison: {
-      title: { type: String, default: '', trim: true },
-      beforeTitle: { type: String, default: '', trim: true },
-      afterTitle: { type: String, default: '', trim: true },
-      beforeItems: { type: [String], default: [] },
-      afterItems: { type: [String], default: [] },
-      beforeImage: { type: String, default: '', trim: true },
-      afterImage: { type: String, default: '', trim: true },
-    },
-    highlights: { type: [highlightSchema], default: [] },
     app: {
       title: { type: String, default: '', trim: true },
       body: { type: String, default: '', trim: true },
+      image: { type: String, default: '', trim: true },
+      badges: { type: [String], default: [] },
       items: { type: [cardSchema], default: [] },
-    },
-    eventsIntro: {
-      title: { type: String, default: '', trim: true },
-      body: { type: String, default: '', trim: true },
     },
     seo: { type: websiteSeoMongooseSchema, default: () => ({}) },
   },

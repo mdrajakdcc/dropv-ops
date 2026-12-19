@@ -67,7 +67,7 @@ async function rememberModel(name?: string) {
 
 class ProductController {
   async listPublic(_req: Request, res: Response) {
-    const items = await Product.find({ status: true }).sort({ createdAt: -1, id: -1, _id: -1 });
+    const items = await Product.find({ status: true }).sort({ sortOrder: 1, createdAt: -1, id: -1, _id: -1 });
     res.json({ success: true, data: items.map(toWebsiteProduct) });
   }
 

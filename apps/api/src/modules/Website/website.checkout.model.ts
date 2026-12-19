@@ -1,5 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import type { PaymentType } from '@dropv-ops/shared';
+import { PRODUCT_INSTALLATION_TYPES, type ProductInstallationType } from '../Products/product.model';
 
 export interface IWebsitePendingCheckout extends Document {
   _id: mongoose.Types.ObjectId;
@@ -15,7 +16,7 @@ export interface IWebsitePendingCheckout extends Document {
   products?: unknown[];
   notes?: string;
   promoCode?: string;
-  installationType?: 'wall_mounted' | 'floor_standing' | 'wall_insert';
+  installationType?: ProductInstallationType;
   civilWork?: 'own' | 'company_team';
   configuration?: Record<string, unknown>;
   cartSessionId?: string;
@@ -43,7 +44,7 @@ const WebsitePendingCheckoutSchema = new Schema<IWebsitePendingCheckout>(
     products: { type: Schema.Types.Mixed },
     notes: { type: String, trim: true },
     promoCode: { type: String, trim: true, uppercase: true },
-    installationType: { type: String, enum: ['wall_mounted', 'floor_standing', 'wall_insert'] },
+    installationType: { type: String, enum: PRODUCT_INSTALLATION_TYPES },
     civilWork: { type: String, enum: ['own', 'company_team'] },
     configuration: { type: Schema.Types.Mixed },
     cartSessionId: { type: String, trim: true },

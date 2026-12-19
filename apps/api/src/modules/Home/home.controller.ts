@@ -7,26 +7,31 @@ import { applySeo, toWebsiteSeo } from '../Website/website.seo';
 
 const HOME_KEY = 'website';
 
-function toWebsiteHome(item: InstanceType<typeof Home>) {
+export function toWebsiteHome(item: InstanceType<typeof Home>) {
   const row = item.toObject();
   return {
     status: Boolean(row.status),
-    brochureUrl: row.brochureUrl || '',
     footerTagline: row.footerTagline || '',
     hero: row.hero,
-    whatIs: row.whatIs,
+    stats: row.stats || [],
+    compare: row.compare,
+    lookbook: row.lookbook,
+    fitGuide: row.fitGuide,
     howItWorks: row.howItWorks,
-    reels: row.reels,
-    comparison: row.comparison,
-    highlights: row.highlights || [],
+    faq: {
+      title: row.faq?.title || '',
+      body: row.faq?.body || '',
+      ctaLabel: row.faq?.ctaLabel || '',
+      ctaUrl: row.faq?.ctaUrl || '',
+      items: (row.faq?.items || []).filter((item) => item.question && item.answer),
+    },
     app: row.app,
-    eventsIntro: row.eventsIntro,
     seo: toWebsiteSeo(row.seo),
     updatedAt: row.updatedAt,
   };
 }
 
-async function ensureHome() {
+export async function ensureHome() {
   const existing = await Home.findOne({ key: HOME_KEY });
   if (existing) return existing;
   return Home.create({
@@ -52,35 +57,45 @@ class HomeController {
     const before = item.toObject();
     const body = req.body || {};
     if (typeof body.status === 'boolean') item.status = body.status;
-    if (typeof body.brochureUrl === 'string') item.brochureUrl = body.brochureUrl.trim();
     if (typeof body.footerTagline === 'string') item.footerTagline = body.footerTagline.trim();
     if (body.hero && typeof body.hero === 'object') Object.assign(item.hero, body.hero);
-    if (body.whatIs && typeof body.whatIs === 'object') Object.assign(item.whatIs, body.whatIs);
     if (body.howItWorks && typeof body.howItWorks === 'object') {
       if (typeof body.howItWorks.title === 'string') item.howItWorks.title = body.howItWorks.title;
       if (Array.isArray(body.howItWorks.items)) item.howItWorks.items = body.howItWorks.items;
     }
-    if (body.reels && typeof body.reels === 'object') {
-      if (typeof body.reels.title === 'string') item.reels.title = body.reels.title;
-      if (Array.isArray(body.reels.items)) item.reels.items = body.reels.items;
+    if (Array.isArray(body.stats)) item.stats = body.stats;
+    if (body.compare && typeof body.compare === 'object') Object.assign(item.compare, body.compare);
+    if (body.lookbook && typeof body.lookbook === 'object') {
+      if (typeof body.lookbook.title === 'string') item.lookbook.title = body.lookbook.title;
+      if (Array.isArray(body.lookbook.items)) item.lookbook.items = body.lookbook.items;
     }
-    if (body.comparison && typeof body.comparison === 'object') Object.assign(item.comparison, body.comparison);
-    if (Array.isArray(body.highlights)) item.highlights = body.highlights;
+    if (body.fitGuide && typeof body.fitGuide === 'object') {
+      if (typeof body.fitGuide.title === 'string') item.fitGuide.title = body.fitGuide.title;
+      if (typeof body.fitGuide.body === 'string') item.fitGuide.body = body.fitGuide.body;
+      if (Array.isArray(body.fitGuide.items)) item.fitGuide.items = body.fitGuide.items;
+    }
+    if (body.faq && typeof body.faq === 'object') {
+      for (const key of ['title', 'body', 'ctaLabel', 'ctaUrl'] as const) {
+        if (typeof body.faq[key] === 'string') item.faq[key] = body.faq[key];
+      }
+      if (Array.isArray(body.faq.items)) item.faq.items = body.faq.items;
+    }
     if (body.app && typeof body.app === 'object') {
       if (typeof body.app.title === 'string') item.app.title = body.app.title;
       if (typeof body.app.body === 'string') item.app.body = body.app.body;
+      if (typeof body.app.image === 'string') item.app.image = body.app.image;
+      if (Array.isArray(body.app.badges)) item.app.badges = body.app.badges;
       if (Array.isArray(body.app.items)) item.app.items = body.app.items;
     }
-    if (body.eventsIntro && typeof body.eventsIntro === 'object') Object.assign(item.eventsIntro, body.eventsIntro);
     applySeo(item, body.seo);
     item.markModified('hero');
-    item.markModified('whatIs');
     item.markModified('howItWorks');
-    item.markModified('reels');
-    item.markModified('comparison');
-    item.markModified('highlights');
+    item.markModified('stats');
+    item.markModified('compare');
+    item.markModified('lookbook');
+    item.markModified('fitGuide');
+    item.markModified('faq');
     item.markModified('app');
-    item.markModified('eventsIntro');
     item.markModified('seo');
     await item.save();
     await writeAudit({
