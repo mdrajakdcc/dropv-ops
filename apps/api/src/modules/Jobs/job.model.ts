@@ -62,7 +62,7 @@ export interface ISendBackEvent {
 }
 
 export interface IJobOrderItem {
-  kind: 'product' | 'accessory' | 'custom_color';
+  kind: 'product' | 'accessory' | 'civil_work' | 'custom_color';
   slug: string;
   name: string;
   qty: number;
@@ -192,7 +192,7 @@ const JobSchema = new Schema<IJob>(
     orderItems: {
       type: [
         {
-          kind: { type: String, enum: ['product', 'accessory', 'custom_color'], required: true },
+          kind: { type: String, enum: ['product', 'accessory', 'civil_work', 'custom_color'], required: true },
           slug: { type: String, required: true, trim: true },
           name: { type: String, required: true, trim: true },
           qty: { type: Number, required: true, min: 1 },

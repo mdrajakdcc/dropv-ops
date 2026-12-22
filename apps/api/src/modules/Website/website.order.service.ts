@@ -403,7 +403,19 @@ function groupPromoDiscount(lines: ResolvedLine[], promoProducts: IProduct[]) {
       0
     );
 
-  return roundMoney(priceDiscount);
+  // Free-installation promo waives the insert civil work fee for its product's group
+  const freeInstallation = promoProducts.some(
+    (promo) =>
+      promo.promoFreeInstallation &&
+      productLines(promo).some((line) => isInsertInstallation(line.installationType))
+  );
+  const civilDiscount = freeInstallation
+    ? lines
+        .filter((line) => line.kind === 'civil_work')
+        .reduce((sum, line) => sum + line.lineTotal, 0)
+    : 0;
+
+  return roundMoney(priceDiscount + civilDiscount);
 }
 
 function accessoryUnitPrice(price: number, discountPrice?: number) {
@@ -557,6 +569,27 @@ function accessoryLine(
   };
 }
 
+function civilWorkLine(opts: {
+  slug?: string;
+  name?: string;
+  qty: number;
+  unitPrice: number;
+  installationType?: InstallationType;
+}): ResolvedLine {
+  const unitPrice = roundMoney(opts.unitPrice);
+  return {
+    kind: 'civil_work',
+    slug: opts.slug || 'civil-work',
+    name: opts.name || 'Civil Work (dropV team)',
+    qty: opts.qty,
+    listPrice: unitPrice,
+    unitPrice,
+    customColorPrice: 0,
+    lineTotal: roundMoney(unitPrice * opts.qty),
+    installationType: opts.installationType,
+  };
+}
+
 function isCustomColorSelection(input: WebsiteOrderDraft, row?: { customColor?: boolean; colorKey?: string; type?: string; kind?: string; metadata?: { customColor?: boolean; color?: string; colorKey?: string } }) {
   return Boolean(
     input.customColor ||
@@ -603,6 +636,10 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
     (productRow?.customColorPrice != null && Number.isFinite(productRow.customColorPrice)
       ? productRow.customColorPrice
       : undefined);
+  const civilWorkRaw = Number(input.civilWorkPrice ?? productRow?.civilWorkPrice);
+  const groupCivilWorkPrice =
+    Number.isFinite(civilWorkRaw) && civilWorkRaw > 0 ? roundMoney(civilWorkRaw) : undefined;
+  const civilWork = input.civilWork || configuration?.civilWork;
 
   for (const row of input.items || []) {
     const kind = lineKind(row);
@@ -611,8 +648,9 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
     const name = lineName(row);
 
     if (kind === 'civil_work') {
-      // dropV delivers only; there is no installation or civil work to sell
-      throw new HttpException(400, 'unsupported_item', 'Installation / civil work is not offered');
+      const unitPrice = itemPrice(row) || groupCivilWorkPrice || 0;
+      lines.push(civilWorkLine({ slug, name, qty, unitPrice, installationType }));
+      continue;
     }
 
     if (kind === 'custom_color') {
@@ -739,6 +777,29 @@ async function resolveItems(input: WebsiteOrderDraft): Promise<ResolvedLine[]> {
     }
   }
   const hasProductLine = lines.some((line) => line.kind === 'product');
+  // civilWorkPrice sent on the product/order (no separate civil work line): add it as its own line
+  if (
+    hasProductLine &&
+    groupCivilWorkPrice &&
+    civilWork !== 'own' &&
+    !lines.some((line) => line.kind === 'civil_work')
+  ) {
+    lines.push(
+      civilWorkLine({
+        qty: 1,
+        unitPrice: groupCivilWorkPrice,
+        installationType: resolvedInstall,
+      })
+    );
+  }
+  for (const line of lines) {
+    if (line.kind === 'civil_work' && !(line.unitPrice > 0) && groupCivilWorkPrice) {
+      line.unitPrice = groupCivilWorkPrice;
+      line.listPrice = groupCivilWorkPrice;
+      line.lineTotal = roundMoney(groupCivilWorkPrice * line.qty);
+    }
+    if (line.kind === 'civil_work' && !line.installationType) line.installationType = resolvedInstall;
+  }
   if (
     hasProductLine &&
     (lines.some((line) => line.kind === 'custom_color' || line.customColor) || isCustomColorSelection(input))
@@ -936,9 +997,13 @@ function toProductGroupDrafts(input: WebsiteOrderDraft): WebsiteOrderDraft[] {
         accessType: product.accessType || product.configuration?.accessType || undefined,
         paintType: product.paintType || product.configuration?.paintType || undefined,
         customColor: product.customColor ?? product.configuration?.customColor,
-        civilWork: product.civilWork || product.configuration?.civilWork || undefined,
+        civilWork:
+          product.civilWork || product.configuration?.civilWork || input.civilWork || undefined,
         customColorPrice: product.customColorPrice,
-        civilWorkPrice: product.civilWorkPrice,
+        // An order-level civilWorkPrice belongs to the product when there is only one
+        civilWorkPrice:
+          product.civilWorkPrice ??
+          (input.products?.length === 1 ? input.civilWorkPrice : undefined),
         configuration: {
           ...(product.configuration || {}),
           ...(product.bodyRal || product.boxColorRal

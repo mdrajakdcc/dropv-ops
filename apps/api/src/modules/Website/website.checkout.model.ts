@@ -18,6 +18,7 @@ export interface IWebsitePendingCheckout extends Document {
   promoCode?: string;
   installationType?: ProductInstallationType;
   civilWork?: 'own' | 'company_team';
+  civilWorkPrice?: number;
   configuration?: Record<string, unknown>;
   cartSessionId?: string;
   provider: 'stripe';
@@ -46,6 +47,7 @@ const WebsitePendingCheckoutSchema = new Schema<IWebsitePendingCheckout>(
     promoCode: { type: String, trim: true, uppercase: true },
     installationType: { type: String, enum: PRODUCT_INSTALLATION_TYPES },
     civilWork: { type: String, enum: ['own', 'company_team'] },
+    civilWorkPrice: { type: Number, min: 0 },
     configuration: { type: Schema.Types.Mixed },
     cartSessionId: { type: String, trim: true },
     provider: { type: String, enum: ['stripe'], default: 'stripe' },

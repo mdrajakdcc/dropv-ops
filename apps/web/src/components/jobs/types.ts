@@ -31,7 +31,7 @@ export type JobRow = {
   invoiceNumber?: string;
   invoiceSentAt?: string;
   orderItems?: Array<{
-    kind?: 'product' | 'accessory' | 'custom_color';
+    kind?: 'product' | 'accessory' | 'civil_work' | 'custom_color';
     slug?: string;
     name?: string;
     qty?: number;
