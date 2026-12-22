@@ -104,6 +104,7 @@ function usDate(iso: string) {
 function kindLabel(kind?: string) {
   if (kind === 'accessory') return 'Accessory';
   if (kind === 'custom_color') return 'Custom color';
+  if (kind === 'civil_work') return 'Civil work';
   return 'Product';
 }
 

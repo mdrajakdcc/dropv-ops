@@ -17,6 +17,7 @@ const KIND_LABEL: Record<string, string> = {
   product: 'Product',
   accessory: 'Accessory',
   custom_color: 'Custom color',
+  civil_work: 'Civil work',
 };
 
 function findRal(catalog: RalCatalogItem[], code?: string | null) {

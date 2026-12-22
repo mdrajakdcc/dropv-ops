@@ -325,6 +325,7 @@ export async function createWebsiteCheckout(
       promoCode: promo?.code,
       installationType: body.installationType || primary?.installationType,
       civilWork: body.civilWork,
+      civilWorkPrice: Number(body.civilWorkPrice) > 0 ? roundMoney(Number(body.civilWorkPrice)) : undefined,
       configuration: body.configuration,
       cartSessionId,
       status: 'pending',
@@ -386,6 +387,7 @@ export async function savePendingWebsiteOrder(body: CreateWebsiteOrderInput) {
   if (Number(body.shipmentFee) > 0) setDoc.shipmentFee = roundMoney(Number(body.shipmentFee));
   if (body.installationType) setDoc.installationType = body.installationType;
   if (body.civilWork) setDoc.civilWork = body.civilWork;
+  if (Number(body.civilWorkPrice) > 0) setDoc.civilWorkPrice = roundMoney(Number(body.civilWorkPrice));
   if (body.configuration || body.accessType || body.paintType || body.customColor) {
     setDoc.configuration = {
       ...(body.configuration || {}),
@@ -621,6 +623,7 @@ async function fulfillWebsiteCheckoutOnce(session: Stripe.Checkout.Session) {
     promoCode: pending?.promoCode || session.metadata?.promoCode || undefined,
     installationType: pending?.installationType || meta.installationType,
     civilWork: pending?.civilWork,
+    civilWorkPrice: pending?.civilWorkPrice,
     accessType:
       (pending?.configuration as { accessType?: 'oneWay' | 'twoWay' } | undefined)?.accessType ||
       meta.accessType,
